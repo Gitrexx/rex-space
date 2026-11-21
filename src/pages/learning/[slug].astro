@@ -37,8 +37,30 @@ function resolveEmbed(name?: string): string | undefined {
   return match[1];
 }
 
+// Small-screen safety net appended to every local embed. Embeds are written
+// desktop-first and some leak sideways on a phone (wide tables, long code
+// lines), which makes the whole frame pan horizontally. These rules turn the
+// usual offenders into their own horizontal scrollers instead. Kept to
+// low-specificity element selectors so an embed's own class rules still win.
+const EMBED_MOBILE_CSS = `<style data-rex-mobile>
+@media (max-width: 720px) {
+  table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  pre { max-width: 100%; overflow-x: auto; }
+  img, video { max-width: 100%; height: auto; }
+  :not(pre) > code { overflow-wrap: anywhere; }
+}
+</style>`;
+
+function withMobileSafetyNet(html?: string): string | undefined {
+  if (!html) return html;
+  const at = html.search(/<\/head>/i);
+  return at === -1
+    ? EMBED_MOBILE_CSS + html
+    : html.slice(0, at) + EMBED_MOBILE_CSS + html.slice(at);
+}
+
 const { item } = Astro.props;
-const embedHtml = resolveEmbed(item.embed);
+const embedHtml = withMobileSafetyNet(resolveEmbed(item.embed));
 ---
 
 <BaseLayout title={item.title} description={item.description} bodyClass="learning-item-body">
@@ -46,7 +68,11 @@ const embedHtml = resolveEmbed(item.embed);
        window. The site header/footer are hidden here (see learning-item.css). -->
   <main id="main-content" class="learning-item-main" data-learning-item>
     <div class="learning-bar">
-      <a class="learning-bar-btn learning-bar-back" href={withBase('/learning/')}>
+      <a
+        class="learning-bar-btn learning-bar-back"
+        href={withBase('/learning/')}
+        aria-label={`Back to ${config.learning.eyebrow}`}
+      >
         <svg
           width="16"
           height="16"
@@ -58,7 +84,7 @@ const embedHtml = resolveEmbed(item.embed);
           stroke-linejoin="round"
           aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg
         >
-        <span>{config.learning.eyebrow}</span>
+        <span class="learning-bar-label">{config.learning.eyebrow}</span>
       </a>
       <h1 class="learning-bar-title">{item.title}</h1>
       <button

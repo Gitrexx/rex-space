@@ -380,11 +380,83 @@
 
 @media (max-width: 600px) {
   .learning-main {
+    padding-top: var(--space-10);
     padding-right: var(--space-4);
     padding-left: var(--space-4);
   }
 
+  .learning-intro {
+    margin-top: var(--space-3);
+    font-size: var(--text-callout);
+  }
+
+  .learning-controls {
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .learning-search-field {
+    width: 100%;
+  }
+
+  /* The full tag cloud wraps to ~10 rows on a phone and pushes every card below
+     the first screen. Collapse it to one row that swipes sideways, bleeding to
+     the screen edges, with a fade hinting that more chips sit off-screen. */
+  .learning-filters {
+    flex-wrap: nowrap;
+    margin-right: calc(var(--space-4) * -1);
+    margin-left: calc(var(--space-4) * -1);
+    padding: var(--space-1) var(--space-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--space-4);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--space-4),
+      #000 calc(100% - var(--space-8)),
+      transparent
+    );
+  }
+
+  .learning-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .learning-filter {
+    flex-shrink: 0;
+    min-height: 36px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  /* Tighter vertical rhythm so the first cards reach the opening screen. */
+  .learning-sections {
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+
+  .learning-section-title {
+    font-size: var(--text-headline);
+  }
+
+  .learning-section-empty {
+    margin-top: var(--space-3);
+  }
+
+  /* Larger pin hit area on touch; the icon itself stays the same size. */
+  .learning-pin {
+    width: 2.5rem;
+    height: 2.5rem;
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+
   .learning-grid {
     grid-template-columns: 1fr;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
   }
 }
