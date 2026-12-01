@@ -1,0 +1,1428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise Knowledge Graphs — Learning Module</title>
+<style>
+  :root{
+    --bg:#faf7f2; --panel:#fffdf9; --ink:#26221d; --muted:#6b6357; --line:#e6ded1;
+    --accent:#b4531f; --accent-soft:#f3e2d5; --ok:#1f7a4d; --bad:#b03030;
+    --code-bg:#2a2620; --code-ink:#f3ece0; --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(60,45,25,.06);
+    --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --serif:'Charter','Georgia',Cambria,'Times New Roman',serif;
+    --mono:'SF Mono',ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;
+  }
+  html[data-theme="dark"]{
+    --bg:#17150f; --panel:#201d16; --ink:#efe8db; --muted:#a79d8c; --line:#332e24;
+    --accent:#e08a52; --accent-soft:#3a2c20; --code-bg:#0f0d09; --code-ink:#f3ece0;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.65;font-size:17px;-webkit-font-smoothing:antialiased}
+  .progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:50;transition:width .1s}
+  .wrap{display:grid;grid-template-columns:240px minmax(0,760px);gap:48px;max-width:1080px;
+    margin:0 auto;padding:0 28px 120px}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr;gap:0}.toc{display:none}
+    main{grid-column:1}
+    /* wide code/tables scroll inside their own box instead of forcing horizontal PAGE scroll */
+    main table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    pre,.code-runner{max-width:100%}}
+
+  /* header / topbar */
+  header{grid-column:1/-1;padding:44px 0 24px;border-bottom:1px solid var(--line);margin-bottom:36px}
+  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  h1{font-family:var(--serif);font-size:38px;line-height:1.15;margin:.25em 0 .15em;font-weight:650}
+  .why{color:var(--muted);font-size:18px;max-width:60ch;margin:.4em 0 0}
+  .controls{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  .btn{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);border-radius:999px;cursor:pointer;box-shadow:var(--shadow);transition:.15s}
+  .btn:hover{border-color:var(--accent)}
+  .btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* toc */
+  .toc{position:sticky;top:24px;align-self:start;font-size:14px;max-height:90vh;overflow:auto}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 12px;
+    border-left:2px solid transparent;transition:.15s}
+  .toc a:hover{color:var(--ink)}
+  .toc a.active{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+
+  /* content */
+  main{grid-column:2;min-width:0}
+  section{margin:0 0 52px;scroll-margin-top:24px}
+  h2{font-family:var(--serif);font-size:26px;margin:0 0 .5em;font-weight:640}
+  h3{font-size:19px;margin:1.6em 0 .4em}
+  p{margin:0 0 1em} code{font-family:var(--mono);font-size:.9em;background:var(--accent-soft);
+    padding:.1em .35em;border-radius:4px}
+  ul,ol{padding-left:1.2em}
+
+  /* skim / deep-dive */
+  .deep-dive{border-left:3px solid var(--accent-soft);padding:2px 0 2px 18px;margin:1em 0;
+    transition:.2s}
+  html.skim .deep-dive{display:none}
+  .depth-note{font-size:13px;color:var(--muted);font-style:italic}
+  html:not(.skim) .skim-only{display:none}
+
+  /* callouts */
+  .callout{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:1.4em 0;
+    background:var(--panel);box-shadow:var(--shadow)}
+  .callout .tag{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+  .callout.insight{border-color:#c7a34d55}.callout.insight .tag{color:#a9791b}
+  .callout.pitfall{border-color:#b0303055}.callout.pitfall .tag{color:var(--bad)}
+  .callout p:last-child{margin-bottom:0}
+  details{margin:1em 0;border:1px solid var(--line);border-radius:10px;padding:0 16px;background:var(--panel)}
+  details summary{cursor:pointer;padding:12px 0;font-weight:600}
+
+  /* viz */
+  .viz{border:1px solid var(--line);border-radius:14px;background:var(--panel);
+    padding:16px;margin:1.6em 0;box-shadow:var(--shadow)}
+  .viz canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--bg)}
+  .viz .vbar{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+  .viz .cap{font-size:13px;color:var(--muted);margin-top:8px}
+
+  /* code runner */
+  .code-runner{margin:1.6em 0;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+  .code-runner .cr-head{display:flex;justify-content:space-between;align-items:center;
+    background:var(--code-bg);padding:8px 12px}
+  .cr-head .lang{color:#9c9384;font-size:12px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
+  .cr-head .cr-btns{display:flex;gap:6px}
+  .cr-btns button{font:inherit;font-size:12px;font-family:var(--mono);color:var(--code-ink);
+    background:#ffffff18;border:1px solid #ffffff22;border-radius:6px;padding:4px 10px;cursor:pointer}
+  .cr-btns button:hover{background:#ffffff30}
+  .code-runner textarea{width:100%;border:0;resize:vertical;min-height:120px;padding:14px;
+    background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:13.5px;line-height:1.55;outline:none}
+  .code-runner .output{margin:0;padding:12px 14px;background:#00000030;color:var(--code-ink);
+    font-family:var(--mono);font-size:13px;white-space:pre-wrap;min-height:20px;border-top:1px solid #ffffff14}
+
+  /* quiz */
+  .quiz{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:1.6em 0;
+    background:var(--panel);box-shadow:var(--shadow)}
+  .quiz .q{font-weight:600;margin:0 0 12px}
+  .quiz .options{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .quiz .options li{border:1px solid var(--line);border-radius:9px;padding:10px 14px;cursor:pointer;transition:.12s}
+  .quiz .options li:hover{border-color:var(--accent)}
+  .quiz .options li.correct{border-color:var(--ok);background:#1f7a4d18}
+  .quiz .options li.wrong{border-color:var(--bad);background:#b0303018}
+  .quiz .options li.locked{cursor:default;opacity:.85}
+  .quiz .explain{display:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    color:var(--muted);font-size:15px}
+  .quiz.answered .explain{display:block}
+
+  a.ref{color:var(--accent)}
+  footer{grid-column:1/-1;border-top:1px solid var(--line);margin-top:20px;padding-top:24px;
+    color:var(--muted);font-size:14px}
+
+  /* ---------- responsive / mobile: type & spacing step down on small screens ----------
+     The layout's page-level mobile fix lives above: main{min-width:0} + the
+     max-width:820px block move main into the single column and let wide code/tables
+     scroll inside their own box. Keep those — they're what stop the PAGE from
+     scrolling sideways on a phone. The canvas just shrinks (width:100%). */
+  @media(max-width:640px){
+    body{font-size:16px}
+    .wrap{padding:0 18px 90px}
+    header{padding:30px 0 20px;margin-bottom:26px}
+    h1{font-size:27px;line-height:1.2}
+    h2{font-size:21px}
+    h3{font-size:17px}
+    .why{font-size:16px}
+  }
+  /* must come after main{grid-column:2} so the single-column layout wins on phones */
+  @media(max-width:820px){main{grid-column:1}}
+
+  /* ================= module additions ================= */
+  table{border-collapse:collapse;width:100%;margin:1.2em 0;font-size:15px;line-height:1.5}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  td code{font-size:.85em}
+  td:first-child{font-weight:600}
+  pre.code{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:13px;
+    line-height:1.55;padding:14px 16px;border-radius:12px;overflow-x:auto;margin:.4em 0 1.4em;box-shadow:var(--shadow)}
+  pre.code code{background:none;padding:0;color:inherit;font-size:inherit}
+  .code-label{font-size:12px;font-family:var(--mono);color:var(--muted);margin:1.6em 0 0;
+    text-transform:uppercase;letter-spacing:.06em}
+  .viz .narr{font-size:15px;color:var(--ink);margin:12px 0 0;min-height:7.2em;line-height:1.55}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .legend i.dash{background:transparent!important;border:1.5px dashed var(--muted)}
+  .layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:1.2em 0 1.4em}
+  .layer{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);box-shadow:var(--shadow)}
+  .layer b{display:block;font-family:var(--serif);font-size:18px;margin-bottom:2px}
+  .layer span{display:block;font-size:14px;color:var(--muted);line-height:1.5}
+  .layer em{display:block;font-style:normal;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-top:8px;font-weight:650}
+  @media(max-width:640px){.layers{grid-template-columns:1fr}}
+  .arch{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;margin:1.4em 0}
+  .arch .flow{display:grid}
+  .arch .stage{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;
+    box-shadow:var(--shadow);font-size:14px;line-height:1.45}
+  .arch .stage b{color:var(--accent);font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:block}
+  .arch .arrow{text-align:center;color:var(--muted);font-size:12px;line-height:1;padding:3px 0}
+  .arch .rail{display:grid;gap:8px;align-content:start}
+  .arch .rail .stage{border-style:dashed;background:transparent;box-shadow:none}
+  .arch .rail-h{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650}
+  @media(max-width:640px){.arch{grid-template-columns:1fr}}
+  .qpick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .qpick .btn{font-size:13px;padding:6px 12px}
+  .qhead{font-size:15px;margin:0 0 10px;font-weight:600}
+  .qhead .kind{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:700}
+  .trace{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .trace li{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);font-size:14px;
+    opacity:.25;transition:opacity .25s,border-color .25s}
+  .trace li.on{opacity:1}
+  .trace li.cur{border-color:var(--accent)}
+  .trace li.ans.on{border-color:var(--ok)}
+  .trace .tool{font-family:var(--mono);font-size:13px;font-weight:650;color:var(--accent)}
+  .trace li.ans .tool{color:var(--ok)}
+  .trace .args{font-family:var(--mono);font-size:12.5px;color:var(--muted);word-break:break-word}
+  .trace .ret{font-family:var(--mono);font-size:12.5px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .trace .note{font-size:13.5px;color:var(--muted);margin-top:4px;font-style:italic}
+  .evi{display:grid;gap:12px;margin:1.2em 0}
+  .evi .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);box-shadow:var(--shadow)}
+  .evi .num{font-family:var(--serif);font-size:24px;font-weight:650;color:var(--accent);line-height:1.2}
+  .evi .card p{margin:.3em 0 0;font-size:15.5px}
+  .evi .src{font-size:13px;color:var(--muted)}
+  .check{list-style:none;padding-left:0}
+  .check li{padding-left:1.6em;position:relative;margin:.35em 0}
+  .check li::before{content:'☐';position:absolute;left:0;color:var(--accent)}
+  .pill{display:inline-block;font-size:12px;font-weight:650;letter-spacing:.04em;padding:1px 8px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent);vertical-align:1px}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Data Engineering · Knowledge Graphs · GraphRAG</div>
+    <h1>Enterprise Knowledge Graphs: from raw data to ontology, graph and agent retrieval</h1>
+    <p class="why">Your team is running a PoC that turns domain experts' knowledge of enterprise data into an ontology, taxonomies and a knowledge graph that people can browse and LLM agents can query. This module covers (1) the open-source tools and experiments for building each layer from structured, semi-structured and unstructured data, and (2) how production teams run the pipeline end to end.</p>
+    <div class="controls">
+      <button class="btn active" id="depthBtn" data-mode="full">Mode: Full detail</button>
+      <button class="btn" id="themeBtn">◐ Theme</button>
+      <span class="depth-note" id="depthNote">Full mode — deep-dive blocks visible</span>
+    </div>
+  </header>
+
+  <nav class="toc" id="toc" aria-label="Contents"></nav>
+
+  <main>
+
+    <!-- ===================================================== -->
+    <section id="idea">
+      <h2>The one idea</h2>
+      <p>An enterprise knowledge graph is three layers. Each layer has a different owner and needs different tools:</p>
+      <div class="layers">
+        <div class="layer"><b>Meaning</b><span>The ontology (types, relationships, rules) and taxonomies (controlled vocabularies with synonyms).</span><em>Owned by domain experts</em></div>
+        <div class="layer"><b>Facts</b><span>Instances that conform to the meaning: <code>Supplier S-001 LOCATED_IN SG</code>.</span><em>Produced by pipelines</em></div>
+        <div class="layer"><b>Evidence</b><span>Where each fact came from, when, how confident, and which pipeline version asserted it.</span><em>Makes the other two trustworthy</em></div>
+      </div>
+      <p>The shape of the source data decides how its facts get built:</p>
+      <table>
+        <thead><tr><th>Data shape</th><th>Build technique</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Structured<br><span class="depth-note">DB tables, CSV, warehouse</span></td><td>Declarative <b>mapping</b>: column → property, foreign key → relationship (R2RML/RML, Cypher <code>LOAD</code>/<code>MERGE</code>)</td><td>Deterministic</td></tr>
+          <tr><td>Semi-structured<br><span class="depth-note">JSON, XML, APIs, logs, spreadsheets</span></td><td>Mapping with iterators (JSONPath/XPath). Free-text fields inside the records take the unstructured path</td><td>Mostly deterministic</td></tr>
+          <tr><td>Unstructured<br><span class="depth-note">PDFs, wikis, tickets, email</span></td><td>Parse → chunk → <b>schema-guided extraction</b> (LLM or small NER/RE models) → resolve → validate</td><td>Probabilistic, so every fact is a candidate until checked</td></tr>
+        </tbody>
+      </table>
+      <div class="callout insight"><span class="tag">Key insight</span>
+        <p>Treat the <b>ontology as the product</b> and the <b>graph as a build artefact</b>. Rerunning the pipeline on the same sources with the same ontology version should give the same graph. LLMs speed up both layers: they draft ontology terms and extract facts from text. But they act as fast, fallible annotators. What they produce is a <i>candidate</i> until it passes entity resolution, validation and, where the stakes are high, expert review.</p></div>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — hidden in Skim mode</p>
+        <p><b>Why not "LLM over everything"?</b> The database already states the structure exactly. Running an LLM over serialised rows pays per token to recover that structure less reliably, and it gives a slightly different answer on every run. On structured data the LLM's real job is to <i>propose the mapping</i>: given the DB schema, a few sample rows and the ontology, it drafts "column <code>cntry_cd</code> → property <code>locatedIn</code>". A human reviews that draft once in a pull request, and from then on the mapping runs deterministically, with no LLM at runtime.</p>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="vocab">
+      <h2>Ontology, taxonomy, graph: which is which</h2>
+      <table>
+        <thead><tr><th>Term</th><th>What it is</th><th>Example</th><th>Standards / formats</th></tr></thead>
+        <tbody>
+          <tr><td>Taxonomy</td><td>A hierarchy of concepts (broader / narrower), with preferred and alternative labels</td><td>Material → Raw material (alt: "RM", "原材料")</td><td>SKOS</td></tr>
+          <tr><td>Ontology</td><td>Types, relationships and attributes, plus the rules that govern them</td><td>A Supplier is LOCATED_IN exactly one Country</td><td>OWL / RDFS + SHACL, or a property-graph schema + constraints</td></tr>
+          <tr><td>Knowledge graph</td><td>Instance data that follows the ontology, plus provenance</td><td><code>S-001 "Acme Corp" LOCATED_IN SG</code></td><td>RDF triples or a labelled property graph (LPG)</td></tr>
+          <tr><td>Semantic layer</td><td>Business metrics and dimensions defined over warehouse tables</td><td>"Net revenue = gross − returns"</td><td>dbt MetricFlow, Cube, Open Semantic Interchange (OSI) spec</td></tr>
+          <tr><td>Metadata graph / catalog</td><td>Datasets, columns, owners and lineage, linked to glossary terms</td><td><code>fact_shipments.qty_rm</code> → "Raw material quantity"</td><td>DataHub, OpenMetadata, DCAT, OpenLineage</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Two kinds of enterprise KG: decide which your PoC needs</h3>
+      <ul>
+        <li><b>Metadata graph</b> (data <i>about</i> the data): tables, columns, metrics, owners and lineage, each linked to business concepts in the ontology. It answers "what does <code>qty_rm</code> mean, who owns it, and which tables do I join to get supplier quality?". It's small, valuable, and aims straight at "help people understand enterprise data". Agents use it to write correct SQL against the warehouse.</li>
+        <li><b>Instance graph</b> (the business itself): suppliers, parts, incidents, contracts and the links between them. It answers multi-hop questions that span systems: "which suppliers involved in incidents at Plant Jurong also have expiring certifications?".</li>
+      </ul>
+      <p>Strong programmes do both, joined through the ontology. The concept <code>Supplier</code> links to the columns that hold supplier data (metadata) and to the supplier nodes themselves (instances). <b>Recommended PoC sequence:</b> ontology plus metadata mapping for one domain first; then materialise only the slice of instance graph that your competency questions need.</p>
+      <div class="callout insight"><span class="tag">For your use case</span>
+        <p>Your goal is for people and agents to "understand the relationships between data", and half of that is the metadata graph. Don't skip it in favour of the more eye-catching document-to-graph extraction. The best-known benchmark (see <a href="#evidence">What the experiments say</a>) got its accuracy gains from making the meaning of a SQL schema explicit.</p></div>
+
+      <h3>RDF or property graph?</h3>
+      <table>
+        <thead><tr><th></th><th>RDF / OWL stack</th><th>Labelled property graph</th></tr></thead>
+        <tbody>
+          <tr><td>Model</td><td>Triples with global IRIs. Statement-level metadata via named graphs or RDF-star / RDF 1.2 triple terms</td><td>Nodes and edges both carry key–value properties</td></tr>
+          <tr><td>Query</td><td>SPARQL</td><td>Cypher / openCypher; ISO GQL (ISO/IEC 39075:2024)</td></tr>
+          <tr><td>Schema &amp; rules</td><td>W3C standards: OWL (inference), SHACL (validation), SKOS (taxonomies)</td><td>DB constraints and indexes; the rest is conventions in your code, and validation is your job</td></tr>
+          <tr><td>Strengths</td><td>Interop, federation, reasoning, mature ontology tooling, virtual KGs over SQL</td><td>Developer ergonomics, fast traversals, the GraphRAG ecosystem; LLMs write Cypher well</td></tr>
+          <tr><td>Pick when</td><td>Ontology rigour, cross-organisation data sharing, regulated vocabularies, many SQL sources to virtualise</td><td>Agent / GraphRAG workloads, speed of app development, team already knows Cypher</td></tr>
+        </tbody>
+      </table>
+      <p>A common hybrid: <b>author</b> the ontology and taxonomies with RDF tooling (OWL/SKOS/SHACL, kept in git) and <b>serve</b> from a property graph. Neo4j's Labs plugin <i>neosemantics (n10s)</i> imports OWL/SKOS and can run SHACL validation inside Neo4j.</p>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — open world vs closed world</p>
+        <p>OWL reasons under the <b>open-world assumption</b>: if a fact is missing, it is unknown, not false. <code>rdfs:domain</code> and <code>rdfs:range</code> are <i>inference rules</i>, not checks. Declare <code>:suppliedBy rdfs:range :Supplier</code>, assert that a part is supplied by a Site, and the reasoner concludes the Site is also a Supplier. It raises no error. (Declare <code>:Site owl:disjointWith :Supplier</code> and you get an inconsistency instead, which is a blunt instrument.) Data validation needs <b>closed-world</b> semantics, and that is what <b>SHACL</b> is for: "every Part must have exactly one <code>sku</code>; <code>suppliedBy</code> must point at a <code>Supplier</code>". Rule of thumb: OWL for meaning and inference, SHACL for the pipeline's quality gates.</p>
+      </div>
+
+      <div class="quiz">
+        <p class="q">A domain expert declares, in OWL, <code>:suppliedBy rdfs:range :Supplier</code>. Then the pipeline asserts <code>:P-12 :suppliedBy :PlantJurong</code>, where <code>:PlantJurong</code> is typed <code>:Site</code>. What does an OWL reasoner do?</p>
+        <ul class="options">
+          <li>Rejects the triple as a range violation</li>
+          <li data-correct="true">Infers that <code>:PlantJurong</code> is also a <code>:Supplier</code></li>
+          <li>Removes the <code>:Site</code> type so the data stays consistent</li>
+        </ul>
+        <div class="explain">Domain and range axioms are inference rules under the open-world assumption, so the reasoner adds a type rather than complaining. To <i>reject</i> bad data you need closed-world validation: a SHACL shape with <code>sh:class :Supplier</code>, or an equivalent check in your pipeline. Teams that expect OWL to validate their data end up with quietly polluted graphs.</div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="pipeline">
+      <h2>Watch a graph get built</h2>
+      <p>A miniature run of the full pipeline: one ERP table, one JSON API and one incident PDF. Watch for three things. Structured sources never go near an LLM. LLM output arrives as dashed <i>candidates</i> that must be resolved and validated before they count. And the final query crosses all three sources, which none of them could answer alone.</p>
+      <div class="viz">
+        <canvas id="viz" width="720" height="360" aria-label="Animated knowledge graph pipeline"></canvas>
+        <div class="legend">
+          <span><i style="background:#d0702f"></i>Supplier</span><span><i style="background:#3f86c4"></i>Country</span>
+          <span><i style="background:#21968a"></i>Shipment</span><span><i style="background:#8b62c9"></i>Part</span>
+          <span><i style="background:#cf4a45"></i>Incident</span><span><i style="background:#4c9a3c"></i>Site</span>
+          <span><i class="dash"></i>candidate (not yet trusted)</span>
+        </div>
+        <p class="narr" id="vizNarr"></p>
+        <div class="vbar">
+          <button class="btn" id="vizPlay">▶ Play</button>
+          <button class="btn" id="vizStep">Step</button>
+          <button class="btn" id="vizReset">Reset</button>
+        </div>
+        <p class="cap">Seven stages: map the table → map the JSON → extract from text → resolve → validate → publish → query. You'll run the same pipeline in code in <a href="#try">Try it</a>.</p>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="tools-structured">
+      <h2>Tools: structured &amp; semi-structured data</h2>
+      <p>For data with a known schema, industry practice is <b>declarative mapping</b>. A mapping file states which column becomes which property and which key becomes which relationship. The mapping is reviewed, versioned in git and executed by an engine, in one of two styles:</p>
+      <ul>
+        <li><b>Materialise</b> (ETL into a graph store): queries are fast, but you must keep the copy in sync.</li>
+        <li><b>Virtualise</b> (virtual knowledge graph, VKG): data stays in the source database, and graph queries are rewritten to SQL at query time. Always fresh, but bounded by the source DB's performance and by how complex the mapping's SQL is.</li>
+      </ul>
+      <table>
+        <thead><tr><th>Tool</th><th>What it does</th><th>Use it for</th></tr></thead>
+        <tbody>
+          <tr><td>R2RML · RML · YARRRML</td><td>Mapping languages: R2RML (W3C, relational), RML (extends to CSV/JSON/XML), YARRRML (readable YAML syntax that compiles to RML)</td><td>The standard, tool-neutral way to declare mappings</td></tr>
+          <tr><td>Morph-KGC</td><td>Python engine that materialises RDF from R2RML/RML/YARRRML. Reads MySQL, PostgreSQL, Oracle, SQL Server, SQLite and files; partitions the mapping for scale</td><td>Batch materialisation into a triplestore</td></tr>
+          <tr><td>RMLMapper</td><td>Java reference implementation of RML</td><td>Conformance, edge-case features</td></tr>
+          <tr><td>Ontop</td><td>Virtual KG: rewrites SPARQL to SQL over your relational DBs using R2RML mappings + an OWL 2 QL ontology (v5.5, Feb 2026)</td><td>A semantic layer over live SQL with no copy; also bootstraps a first mapping from a DB schema</td></tr>
+          <tr><td>SPARQL Anything</td><td>Queries JSON, XML, CSV, spreadsheets (even DOCX) as if they were RDF</td><td>Fast exploration of messy semi-structured files</td></tr>
+          <tr><td>Neo4j import paths</td><td><code>LOAD CSV</code>, <code>neo4j-admin database import</code> (bulk, offline), Data Importer UI, APOC <code>apoc.load.json</code>/<code>jdbc</code>, Kafka connector</td><td>Property-graph loads, initial bulk and streaming</td></tr>
+          <tr><td>LinkML</td><td>Write the schema once in YAML; generate JSON Schema, Pydantic, SHACL, OWL and SQL DDL from it</td><td>One source of truth shared by pipeline code and the graph</td></tr>
+          <tr><td>dbt · Spark · DuckDB</td><td>Not KG tools; this is where cleaning and conforming happen before mapping</td><td>Keep heavy transforms in the data platform</td></tr>
+          <tr><td>Debezium + Kafka</td><td>Change data capture from source DBs into a graph sink</td><td>Incremental updates instead of nightly full reloads</td></tr>
+        </tbody>
+      </table>
+      <p class="code-label">YARRRML · ERP table + shipments JSON → ontology terms</p>
+<pre class="code"><code>prefixes:
+  id:  "https://data.acme.example/id/"
+  ont: "https://data.acme.example/ont#"
+mappings:
+  supplier:
+    sources:
+      - access: suppliers.csv
+        referenceFormulation: csv
+    s: id:supplier/$(supplier_id)               # stable IRI from the natural key
+    po:
+      - [a, ont:Supplier]
+      - [ont:name, $(legal_name)]
+      - [ont:locatedIn, id:country/$(country_code)~iri]
+  shipment:
+    sources:
+      - ['shipments.json~jsonpath', '$[*]']     # iterate over the JSON array
+    s: id:shipment/$(id)
+    po:
+      - [a, ont:Shipment]
+      - [ont:shippedBy, id:supplier/$(supplier)~iri]   # join on the same IRI pattern
+      - [ont:contains,  id:part/$(part.sku)~iri]</code></pre>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — the "direct mapping" trap, and LLM-assisted mapping</p>
+        <p>The W3C Direct Mapping and Ontop's <code>bootstrap</code> command generate an ontology straight from a database schema: one class per table, one property per column. That is a useful <i>starting inventory</i>, and a poor final ontology. It reproduces the database's accidents (<code>TBL_SUPP_X</code>, junction tables, overloaded status codes) instead of business concepts. Have SMEs rename, merge and restructure the generated terms; tables are sources, not classes.</p>
+        <p>LLMs are good mapping drafters. Give the model the DDL, 20 sample rows, column statistics and the ontology, and ask for YARRRML or Cypher. The output is a file in a pull request that a human approves, not a runtime component. For semi-structured sources, map the structured fields deterministically and send free-text fields (<code>remarks</code>, <code>description</code>) down the unstructured path. Normalise spreadsheets with merged headers (pandas) before mapping.</p>
+      </div>
+      <div class="quiz">
+        <p class="q">Your ERP <code>suppliers</code> table (2M rows, changes nightly) must land in the graph. Which approach fits production?</p>
+        <ul class="options">
+          <li>Serialise each row as a sentence and run the LLM extractor over it, so every source goes through one code path</li>
+          <li data-correct="true">A reviewed mapping keyed on <code>supplier_id</code>, run incrementally from change data capture, with idempotent upserts</li>
+          <li>Skip loading: let the agent query the ERP live with text-to-SQL whenever someone asks</li>
+        </ul>
+        <div class="explain">Structured data already has its structure, so a mapping is cheap, deterministic and idempotent, and change data capture keeps it fresh. The LLM path adds cost, nondeterminism and errors for no benefit. Live text-to-SQL ignores the ontology entirely and can't join to facts from other systems. If you want to avoid a copy, the principled version of option 3 is <i>virtualisation</i> (Ontop): graph queries over the ontology, rewritten to SQL.</div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="tools-unstructured">
+      <h2>Tools: unstructured data (schema-guided extraction)</h2>
+      <p>Document pipelines have five steps. Most quality problems come from the steps teams skip (parsing and resolution), not from the LLM call itself.</p>
+      <ol>
+        <li><b>Parse</b> with a layout-aware parser: <b>Docling</b> (IBM, now an LF AI &amp; Data project: PDF/DOCX/PPTX/HTML, tables, reading order), <b>Unstructured</b> (open-source partitioners) or Apache Tika for long-tail formats. Keep page, section and bounding box for provenance.</li>
+        <li><b>Chunk</b> along the document's structure (sections, table rows), and keep a <b>lexical graph</b> (<code>Document → Chunk → mentions</code>) so every extracted fact can cite its chunk.</li>
+        <li><b>Extract</b> with the ontology as the contract: allowed node types, relationship types and <i>patterns</i> (<code>Incident–AT_SITE→Site</code>), JSON-constrained output, and few-shot examples written by SMEs.</li>
+        <li><b>Resolve</b> mentions to existing entities, then canonicalise relation names.</li>
+        <li><b>Validate and publish</b> (see <a href="#production">the production pipeline</a>).</li>
+      </ol>
+      <table>
+        <thead><tr><th>Tool</th><th>What stands out</th><th>Watch out for</th></tr></thead>
+        <tbody>
+          <tr><td>neo4j-graphrag (Python)</td><td><code>SimpleKGPipeline</code>: schema-guided extraction (node types, relationship types, patterns), automatic lexical graph, built-in entity resolvers; the same package ships retrievers</td><td>Fast-moving 1.x API; Neo4j only</td></tr>
+          <tr><td>Neo4j LLM Graph Builder</td><td>Labs web app: upload PDFs, web pages or YouTube, pick a schema, inspect the graph and chat with it</td><td>A demo and exploration tool, not a pipeline. Great for SME workshops</td></tr>
+          <tr><td>LlamaIndex PropertyGraphIndex</td><td><code>SchemaLLMPathExtractor</code> (strict schema), <code>DynamicLLMPathExtractor</code>, several graph-store backends</td><td>Framework coupling</td></tr>
+          <tr><td>LangChain LLMGraphTransformer</td><td><code>allowed_nodes</code> / <code>allowed_relationships</code> / <code>strict_mode</code>; simple</td><td>Thin: you build resolution and validation yourself</td></tr>
+          <tr><td>Microsoft GraphRAG (v3.x)</td><td>Extraction + Leiden community detection + LLM community reports; local, global and DRIFT search. LazyGraphRAG defers summarisation to query time, cutting indexing to about 0.1% of full GraphRAG's cost (Microsoft's figure)</td><td>Default prompts are schema-free; full indexing is expensive</td></tr>
+          <tr><td>LightRAG (HKU)</td><td>Graph + vector dual-level retrieval, incremental inserts, web UI; lightweight</td><td>Document Q&amp;A focus, loose typing</td></tr>
+          <tr><td>HippoRAG 2 (OSU, ICML 2025)</td><td>Open IE triples + Personalized PageRank for associative multi-hop retrieval</td><td>Research codebase</td></tr>
+          <tr><td>Graphiti (Zep)</td><td>Temporal KG: bi-temporal edges (when true / when learned); new facts invalidate contradicted ones; incremental episodes. On the Thoughtworks Radar at "Trial" (Apr 2026)</td><td>Built for agent memory and changing facts, not bulk ETL</td></tr>
+          <tr><td>Cognee</td><td>Memory pipeline over graph + vector stores; can ground extraction in a supplied OWL ontology</td><td>Vendor benchmarks only; evaluate it yourself</td></tr>
+          <tr><td>KAG / OpenSPG (Ant Group)</td><td>Schema-constrained KG + logical-form-guided reasoning for professional domains</td><td>Heavier stack; documentation partly Chinese-first</td></tr>
+          <tr><td>OntoGPT / SPIRES</td><td>Recursive extraction into LinkML templates, with grounding to ontology IDs</td><td>Biomedical roots</td></tr>
+          <tr><td>LangExtract (Google, 2025)</td><td>Few-shot extraction with <b>character-level source grounding</b>, multi-pass recall, and an HTML review view</td><td>Not KG-specific: it's an excellent <i>extract</i> step to plug in</td></tr>
+          <tr><td>KGGen (Stanford, NeurIPS 2025)</td><td>Text → KG with LLM clustering of entities and relations to fight sparsity; MINE benchmark</td><td>Research-grade</td></tr>
+          <tr><td>iText2KG · EDC</td><td>Incremental extraction to Neo4j (iText2KG); open extraction followed by canonicalisation into a schema, or schema induction (EDC)</td><td>Many LLM calls (EDC)</td></tr>
+          <tr><td>GLiNER · GLiREL · spaCy · ReLiK</td><td>Small, cheap zero-shot NER / relation-extraction models</td><td>Lower recall on complex relations; great for volume, on-prem or pre-filtering</td></tr>
+        </tbody>
+      </table>
+      <p class="code-label">Python · schema-guided extraction with neo4j-graphrag (API as of the 1.x line; check the docs)</p>
+<pre class="code"><code>import asyncio
+from neo4j import GraphDatabase
+from neo4j_graphrag.experimental.pipeline.kg_builder import SimpleKGPipeline
+from neo4j_graphrag.llm import OpenAILLM
+from neo4j_graphrag.embeddings import OpenAIEmbeddings
+
+schema = {   # the ontology, projected into an extraction contract
+    "node_types": [
+        {"label": "Supplier", "properties": [{"name": "name", "type": "STRING"}]},
+        {"label": "Part",     "properties": [{"name": "sku",  "type": "STRING"}]},
+        "Incident", "Site",
+    ],
+    "relationship_types": ["INVOLVES", "AT_SITE", "CONCERNS", "SUPPLIED_BY"],
+    "patterns": [
+        ("Incident", "INVOLVES", "Supplier"), ("Incident", "AT_SITE", "Site"),
+        ("Incident", "CONCERNS", "Part"),     ("Part", "SUPPLIED_BY", "Supplier"),
+    ],
+}
+
+driver = GraphDatabase.driver("neo4j://localhost:7687", auth=("neo4j", "password"))
+kg = SimpleKGPipeline(
+    llm=OpenAILLM(model_name="gpt-4.1",
+                  model_params={"temperature": 0, "response_format": {"type": "json_object"}}),
+    driver=driver,
+    embedder=OpenAIEmbeddings(),
+    schema=schema,                  # guided, not free-for-all
+    from_pdf=True,                  # parse → chunk → extract → write lexical + domain graph
+    perform_entity_resolution=True,
+)
+asyncio.run(kg.run_async(file_path="incident_2026_11.pdf"))</code></pre>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — schema-free vs schema-guided, and making extraction reproducible</p>
+        <p><b>Schema-free</b> extraction (GraphRAG's default prompts, neo4j-graphrag's <code>"FREE"</code>/<code>"EXTRACTED"</code> modes) is the right tool for <i>discovering</i> what a corpus contains, but it produces <b>relation sprawl</b>: <code>WORKS_FOR</code>, <code>EMPLOYED_BY</code> and <code>IS_EMPLOYEE_OF</code> side by side, with types that drift between chunks. The production loop: run schema-free on a sample → cluster the discovered types and relations → SMEs curate them into the ontology → run <b>schema-guided</b> extraction over the full corpus. EDC formalises this define-then-canonicalise loop.</p>
+        <p><b>Reproducibility:</b> store the extractor version (model, prompt hash, schema version) on every fact. Cache LLM calls keyed by <code>(chunk hash, prompt version, model)</code>, so reruns cost nothing and give the same output. Put taxonomy labels and synonyms into the prompt so surface forms land on canonical concepts. Tag every fact with a confidence score; route low-confidence facts to review rather than dropping them.</p>
+      </div>
+      <div class="quiz">
+        <p class="q">You ran schema-free extraction over 500 policy PDFs. The graph now has 214 distinct relationship types, many of them near-synonyms. What's the best next step?</p>
+        <ul class="options">
+          <li>Expose all 214 types to the agent as the schema, so it has the full picture</li>
+          <li>Delete relationship types that have fewer than 10 edges and keep the rest</li>
+          <li data-correct="true">Cluster and canonicalise the discovered relations, have SMEs curate a small ontology from them, then re-extract with schema-guided prompts</li>
+        </ul>
+        <div class="explain">Schema-free output is a <i>discovery</i> artefact. Showing 214 overlapping types to an agent guarantees inconsistent queries: is it <code>OWNS</code> or <code>IS_OWNER_OF</code>? Pruning by frequency throws away rare but important relations and keeps the redundant common ones. Curate, then constrain: that turns exploration into a contract that both people and agents can rely on.</div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="tools-ontology">
+      <h2>Tools: ontology &amp; taxonomy engineering</h2>
+      <p>Ontology work is mostly elicitation: getting people to agree on what things mean. Tools help capture that agreement, check it and version it.</p>
+      <h3>Start from questions, not classes</h3>
+      <p>Write <b>competency questions (CQs)</b> with the SMEs, in their own words: "Which suppliers of safety-critical parts had a QA incident in the last 90 days?" Each CQ corresponds to a graph pattern. The ontology is then the smallest set of classes and relationships that makes every CQ answerable. This is the backbone of established methodologies such as NeOn, and of the lighter agile variants used in industry. CQs double as your acceptance tests later.</p>
+      <h3>Reuse before you invent</h3>
+      <p>Align your terms to standard vocabularies where they fit, even if you serve the graph from a property graph: <b>schema.org</b> (general business entities), <b>FIBO</b> (finance), <b>gist</b> (a minimal enterprise upper ontology), <b>DCAT</b> (datasets and catalogs), <b>PROV-O</b> (provenance), <b>SKOS</b> (taxonomies), <b>ORG</b> (organisational structure), <b>QUDT</b> (units), <b>DPV</b> (data privacy). Link them with <code>rdfs:subClassOf</code> or <code>skos:exactMatch</code>/<code>closeMatch</code>.</p>
+      <table>
+        <thead><tr><th>Tool</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td>Protégé · WebProtégé</td><td>OWL authoring (desktop / collaborative web) with reasoners such as HermiT and ELK</td></tr>
+          <tr><td>VocBench 3</td><td>Collaborative SKOS/OWL editing with roles, workflow and history. The open-source taxonomy-management option</td></tr>
+          <tr><td>Skosmos</td><td>Publish and browse SKOS vocabularies: search, hierarchy, multilingual labels</td></tr>
+          <tr><td>ROBOT + Ontology Development Kit</td><td>Ontology-as-code: build, reason, report and release in CI (from the OBO community)</td></tr>
+          <tr><td>pySHACL · Jena SHACL · n10s</td><td>SHACL validation engines (Python, Java, inside Neo4j)</td></tr>
+          <tr><td>LinkML · rdflib · owlready2</td><td>Schema-as-YAML with code generators; Python RDF / OWL libraries</td></tr>
+          <tr><td>WebVOWL</td><td>Diagrams of an ontology, for SME reviews</td></tr>
+          <tr><td>BERTopic</td><td>Embedding clustering that proposes candidate categories from text, which SMEs then curate into a taxonomy</td></tr>
+        </tbody>
+      </table>
+      <p class="code-label">Turtle · a SKOS taxonomy entry + a SHACL constraint</p>
+<pre class="code"><code>@prefix skos: &lt;http://www.w3.org/2004/02/skos/core#&gt; .
+@prefix sh:   &lt;http://www.w3.org/ns/shacl#&gt; .
+@prefix xsd:  &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix ont:  &lt;https://data.acme.example/ont#&gt; .
+@prefix tax:  &lt;https://data.acme.example/tax/&gt; .
+
+# Taxonomy (SKOS): entity linking and agents search these labels and synonyms
+tax:RawMaterial a skos:Concept ;
+  skos:inScheme   tax:MaterialCategories ;
+  skos:broader    tax:Material ;
+  skos:prefLabel  "Raw material"@en , "原材料"@zh ;
+  skos:altLabel   "RM"@en , "raw mat"@en ;
+  skos:definition "Unprocessed input purchased for production."@en .
+
+# Ontology constraint (SHACL): the closed-world check the pipeline enforces
+ont:PartShape a sh:NodeShape ;
+  sh:targetClass ont:Part ;
+  sh:property [ sh:path ont:sku ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path ont:suppliedBy ; sh:class ont:Supplier ] .</code></pre>
+
+      <h3>LLM-assisted ontology &amp; taxonomy building: what experiments show</h3>
+      <ul>
+        <li><b>Eliciting CQs:</b> <i>OntoChat</i> is a conversational assistant that helps SMEs write user stories and pull CQs out of them.</li>
+        <li><b>Drafting ontology from CQs:</b> Lippolis et al. (2025) compared prompting strategies. "Memoryless CQbyCQ", which models one CQ at a time without memory of earlier ones, handled about 91% of CQs correctly across 10 ontologies (the authors' evaluation), but recurring modelling errors and run-to-run variability remained. <i>NeOn-GPT</i> wraps the NeOn methodology in an LLM pipeline; a 2026 extension adds a reuse stage and automated verification. Dedicated benchmarks (Bench4KE, CQ4OE) are starting to appear.</li>
+        <li><b>Learning ontology from text:</b> the <i>LLMs4OL</i> challenge (ISWC 2024 and 2025) evaluates term typing, taxonomy discovery and non-taxonomic relation extraction. In 2025 the top systems were hybrid pipelines (LLMs plus domain-tuned embeddings and fine-tuning); prompt-only entries were competitive, and domain-specific models helped on technical corpora.</li>
+        <li><b>Taxonomy from text:</b> <i>TnT-LLM</i> (Microsoft, 2024) has an LLM propose and refine a label taxonomy over mini-batches, much like SGD, then distils it into lightweight classifiers so labelling scales. A good pattern for sorting tickets or documents into a taxonomy.</li>
+        <li><b>Where platforms are heading:</b> Microsoft Fabric IQ's ontology (still preview as of late 2026) drafts ontology proposals from semantic models and exposes the ontology to agents over MCP; Palantir's Ontology is the commercial archetype. Analysts' consistent caveat: SMEs must still validate the meaning.</li>
+      </ul>
+      <div class="callout insight"><span class="tag">Key insight</span>
+        <p>LLMs are good at <i>drafting</i>: candidate classes, definitions, synonyms (including multilingual ones, such as 原材料 for "raw material") and CQ-to-pattern translations. They are weak at the decisions that make an ontology useful: where to draw boundaries, whether something is a class or an attribute, which distinctions the business actually acts on. Budget SME time for those decisions.</p></div>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — taxonomy design rules that pay off for agents</p>
+        <ul>
+          <li><b>Facets over one deep tree:</b> product type, material and region as separate schemes, not one hierarchy that mixes them.</li>
+          <li><b>Labels are an API:</b> one unique <code>prefLabel</code> per language within a scheme; <code>altLabel</code> for abbreviations and other languages; <code>hiddenLabel</code> for common misspellings. Your entity linker and the agent's <code>resolve_entity</code> tool search these.</li>
+          <li><b>Never delete; deprecate.</b> Concept IDs are referenced by data and by agent prompts. Mark retired terms <code>owl:deprecated true</code> with <code>dct:isReplacedBy</code>.</li>
+          <li><b>Polyhierarchy</b> (a concept with two <code>broader</code> parents) is legal in SKOS, but use it sparingly: it makes roll-ups ambiguous.</li>
+          <li><b>Map, don't merge</b> external vocabularies: <code>skos:exactMatch</code> to an industry code list keeps your own scheme independent.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="tools-store">
+      <h2>Tools: store, resolve, explore</h2>
+      <h3>Open-source graph stores</h3>
+      <table>
+        <thead><tr><th>Store</th><th>Model · query</th><th>License (check before adopting)</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Neo4j Community</td><td>LPG · Cypher</td><td>GPLv3 (Enterprise is commercial)</td><td>Largest GraphRAG ecosystem; built-in vector index. Community Edition lacks clustering and fine-grained access control</td></tr>
+          <tr><td>Memgraph</td><td>LPG · Cypher, in-memory</td><td>BSL 1.1</td><td>Fast analytics and streaming</td></tr>
+          <tr><td>FalkorDB</td><td>LPG · openCypher on Redis (GraphBLAS)</td><td>SSPLv1</td><td>Low-latency GraphRAG focus</td></tr>
+          <tr><td>Apache AGE</td><td>LPG · openCypher inside PostgreSQL</td><td>Apache-2.0</td><td>Graph next to relational data and pgvector; fewer graph algorithms</td></tr>
+          <tr><td>NebulaGraph</td><td>Distributed LPG · nGQL / openCypher / GQL</td><td>Apache-2.0</td><td>Very large graphs; heavier to operate</td></tr>
+          <tr><td>JanusGraph</td><td>Distributed LPG · Gremlin</td><td>Apache-2.0</td><td>Runs on Cassandra/HBase + a search index; mature, slower-moving</td></tr>
+          <tr><td>Apache Jena Fuseki</td><td>RDF · SPARQL</td><td>Apache-2.0</td><td>Reference RDF stack with SHACL and reasoning</td></tr>
+          <tr><td>Oxigraph · QLever</td><td>RDF · SPARQL</td><td>MIT/Apache · Apache-2.0</td><td>Embeddable Rust store · very large read-heavy datasets</td></tr>
+          <tr><td>Virtuoso Open Source</td><td>RDF · SPARQL (+SQL)</td><td>GPLv2</td><td>Runs public endpoints at DBpedia scale</td></tr>
+        </tbody>
+      </table>
+      <div class="callout pitfall"><span class="tag">Project risk is real</span>
+        <p>The embedded graph database <b>Kùzu</b> was archived by its sponsor in October 2025; the community now maintains forks (LadybugDB, RyuGraph). Before you commit, check who governs a store (a foundation or a single vendor), and keep an exit path: ontology and mappings in git, and regular exports in a standard format (Cypher dumps, RDF). Commercial options (Neo4j Enterprise/Aura, Amazon Neptune, GraphDB, Stardog, TigerGraph, Spanner Graph) are fine for production. Run the PoC on open source and keep your semantic assets in portable form.</p></div>
+
+      <h3>Entity resolution</h3>
+      <p>Entity resolution (ER) decides whether two records or mentions refer to the same real-world thing. This is where enterprise graphs most often fail without anyone noticing. Duplicates split one entity's relationships across several copies; false merges create relationships that never existed.</p>
+      <p><b>Pipeline:</b> standardise → <b>block</b> (cheap candidate generation: same postcode, same first token, embedding nearest neighbours) → <b>compare</b> (per-field similarity, embeddings) → <b>score</b> (Fellegi–Sunter, an ML model, or an LLM judge for hard pairs) → <b>cluster</b> (connected components, with constraints) → review queue for the grey zone → write <code>SAME_AS</code> links or a golden record, with lineage.</p>
+      <ul>
+        <li><b>Splink</b> (MIT): probabilistic Fellegi–Sunter linkage with explainable scores; DuckDB, Spark or Athena backends; from the UK Ministry of Justice.</li>
+        <li><b>Zingg</b> (AGPL): ML with active learning, on Spark. <b>dedupe</b> (MIT): Python, active learning.</li>
+        <li>For text mentions: neo4j-graphrag's exact, fuzzy and spaCy-similarity resolvers, KGGen-style LLM clustering, and an LLM reranker over candidate IDs.</li>
+      </ul>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — two different ER problems</p>
+        <p><b>Record linkage</b> (CRM customer vs ERP customer) has many attributes on both sides: use Splink or Zingg with every field, and tune per entity type. <b>Entity linking</b> (a mention in text → a graph entity) has almost nothing but a name and its context. It relies on the taxonomy's labels and synonyms, on type constraints from the extraction schema, and on context embeddings, and it benefits most from an LLM reranker. In both cases favour <b>precision over recall for automatic merges</b>: a missed merge is a duplicate you can fix later, while a false merge silently corrupts every query that touches it. Record every decision (who or what decided, when, with what score) and keep the source records, so a merge can always be undone.</p>
+      </div>
+
+      <h3>Exploration for people</h3>
+      <ul>
+        <li><b>Neo4j tools</b> (Browser, Explore/Bloom-style "perspectives", dashboards) for property graphs; <b>Skosmos</b> for taxonomies; <b>WebVOWL</b> for ontology diagrams.</li>
+        <li>Libraries for building your own UI: <b>Cytoscape.js</b>, <b>Sigma.js + Graphology</b> (WebGL, large graphs), <b>AntV G6</b>, <b>Reagraph</b>; <b>Gephi</b> for desktop analysis.</li>
+        <li>Most human understanding comes from <b>entity pages</b> (attributes, typed links, sources, like a Wikipedia infobox), from search, and from "expand neighbours by relationship type". The force-directed hairball impresses in demos and confuses in daily use. Make an ontology diagram the home page so people learn the vocabulary first.</li>
+      </ul>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="evidence">
+      <h2>What the experiments say</h2>
+      <div class="evi">
+        <div class="card"><div class="num">16.7% → 54.2% → 72.6%</div>
+          <p><b>KGs for enterprise SQL question answering.</b> On an insurance-domain SQL schema, GPT-4 zero-shot text-to-SQL answered 16.7% of questions correctly. Asking the same questions over an ontology-based KG of the same database (SPARQL) raised that to 54.2%, with the largest gains on complex schemas. A follow-up added an ontology-based query check plus LLM repair and reached 72.55%. Caveats: one schema, run by the authors, GPT-4-era models. The mechanism (making business meaning explicit) is what transfers.</p>
+          <p class="src">Sequeda, Allemang &amp; Jacob 2023; Allemang &amp; Sequeda 2024</p></div>
+        <div class="card"><div class="num">−28.6% resolution time</div>
+          <p><b>LinkedIn customer-service KG + RAG.</b> Historical tickets were parsed into trees, with links between related tickets. Retrieval MRR improved 77.6% and BLEU 0.32 over the baseline. Deployed for about six months, it cut median per-issue resolution time by 28.6%.</p>
+          <p class="src">Xu et al., SIGIR 2024</p></div>
+        <div class="card"><div class="num">Global questions ≠ lookups</div>
+          <p><b>Microsoft GraphRAG.</b> Community summaries beat vector RAG on comprehensiveness and diversity for "sensemaking" questions across large corpora. LazyGraphRAG later cut indexing cost to roughly the level of vector RAG by deferring summarisation to query time.</p>
+          <p class="src">Edge et al. 2024; Microsoft Research blog, Nov 2024</p></div>
+        <div class="card"><div class="num">Graphs aren't a universal win</div>
+          <p><b>GraphRAG-Bench (ICLR 2026).</b> Vanilla RAG matches or beats GraphRAG on simple fact retrieval; graphs help on multi-hop reasoning and summarisation. Global-search methods were reported to send hundreds of thousands of prompt tokens per query, against about a thousand for vanilla RAG. The authors' advice: build well-structured graphs and bound the retrieval.</p>
+          <p class="src">Xiang et al. 2025/2026</p></div>
+        <div class="card"><div class="num">Drafts, not decisions</div>
+          <p><b>LLMs for ontology construction.</b> LLMs draft ontology fragments that cover most CQs (Ontogenia / CQbyCQ) and do well on ontology-learning subtasks (LLMs4OL 2025). Hybrid systems with expert review consistently come out on top.</p>
+          <p class="src">Lippolis et al. 2025; LLMs4OL 2025 overview</p></div>
+      </div>
+      <div class="callout insight"><span class="tag">Key insight</span>
+        <p>Across these results, graphs help when a question needs <b>explicit meaning or joins across facts</b>: business definitions, multi-hop links, aggregation over relationships. They add cost without benefit when the answer sits in a single passage. Choose PoC use cases from the first group.</p></div>
+      <div class="quiz">
+        <p class="q">In the Sequeda et al. benchmark, what most plausibly drove the jump from about 17% to about 54% accuracy?</p>
+        <ul class="options">
+          <li>Graph databases execute joins faster than relational ones</li>
+          <li data-correct="true">The ontology and mappings made business meaning explicit, so the LLM queried named concepts instead of guessing from cryptic table and column names</li>
+          <li>SPARQL is an inherently easier language for LLMs than SQL</li>
+        </ul>
+        <div class="explain">The data was identical; only the interface changed. Concepts like "policy holder" and "claim amount" with defined relationships replaced <code>T_CLM_AMT</code>-style schema guesswork, and the gains were largest exactly where the schema was most complex. Speed doesn't affect correctness. And the result isn't really "SPARQL beats SQL": a semantic layer over SQL can deliver much of the same benefit. That is why metadata and semantic-layer graphs belong in your PoC.</div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="production">
+      <h2>The production pipeline, end to end</h2>
+      <p>There's no single standard, but mature teams converge on the same shape: a layered build where every stage is re-runnable, with four concerns that cut across all stages.</p>
+      <div class="arch" role="img" aria-label="Reference architecture: sources flow through ingest, map/extract, resolve, validate, publish, serve; cross-cutting ontology, provenance, evaluation, governance and orchestration">
+        <div class="flow">
+          <div class="stage"><b>1 · Sources</b>DB tables, lakehouse, APIs/JSON, files, documents, tickets</div><div class="arrow">↓</div>
+          <div class="stage"><b>2 · Ingest</b>Batch + change data capture into an immutable raw zone; parse documents (Docling)</div><div class="arrow">↓</div>
+          <div class="stage"><b>3 · Map / Extract</b>Mappings for structured data; schema-guided extraction for text → <i>candidate facts</i> with provenance and confidence</div><div class="arrow">↓</div>
+          <div class="stage"><b>4 · Resolve</b>Block, match, cluster; review queue; <code>SAME_AS</code> / golden records</div><div class="arrow">↓</div>
+          <div class="stage"><b>5 · Validate</b>SHACL / constraints, cardinality, drift checks → quarantine</div><div class="arrow">↓</div>
+          <div class="stage"><b>6 · Publish</b>Idempotent upserts into a versioned graph; embeddings and indexes; derived edges and communities</div><div class="arrow">↓</div>
+          <div class="stage"><b>7 · Serve</b>Entity pages and explorer for people; APIs; MCP tools and GraphRAG retrievers for agents</div>
+        </div>
+        <div class="rail">
+          <p class="rail-h">Cross-cutting</p>
+          <div class="stage"><b>Ontology repo</b>OWL/SKOS/SHACL or LinkML in git; SMEs review PRs; CI; semantic-versioned releases</div>
+          <div class="stage"><b>Provenance &amp; lineage</b>Source, run, extractor version and timestamps on every fact; PROV-O / OpenLineage</div>
+          <div class="stage"><b>Evaluation</b>CQ regression suite; extraction gold set; agent evals</div>
+          <div class="stage"><b>Governance</b>Access control, PII tagging, retention and deletion propagation</div>
+          <div class="stage"><b>Orchestration</b>Airflow / Dagster / Prefect; LLM cache; cost and latency monitoring</div>
+        </div>
+      </div>
+
+      <h3>Phase 0 · Frame</h3>
+      <p>Pick one or two decisions or workflows. Write 20–50 CQs with expected answers, together with the SMEs. Measure today's baseline: how people answer these now, and how a vector-RAG or text-to-SQL agent does. Agree on success metrics before building anything.</p>
+      <h3>Phase 1 · Model</h3>
+      <p>Build the minimal ontology the CQs require, reusing standard vocabularies, with SKOS taxonomies (synonyms included) and SHACL shapes. Set an <b>identifier policy</b>: stable IDs derived from the source system plus the natural key, never a database's internal IDs. Keep the ontology in git; SMEs approve pull requests; releases use semantic versioning; documentation is generated from the source files.</p>
+      <h3>Phase 2 · Inventory sources</h3>
+      <p>For every class and property, name the <b>system of record</b>, the precedence rule when sources disagree (authority, then recency), and the identifier crosswalks between systems. Most "the graph is wrong" incidents trace back to a missing precedence rule.</p>
+      <h3>Phase 3 · Build</h3>
+      <p>Layer the data (raw → staged → candidates → resolved → published) so any layer can be rebuilt from the one below it. Every step must be <b>idempotent</b>: <code>MERGE</code> on keys protected by uniqueness constraints. Go <b>incremental</b> with CDC for tables and content hashes for documents. <b>Cache</b> LLM calls. Write provenance onto every fact.</p>
+      <p class="code-label">Cypher · idempotent upsert with provenance</p>
+<pre class="code"><code>CREATE CONSTRAINT supplier_id IF NOT EXISTS FOR (s:Supplier) REQUIRE s.id IS UNIQUE;
+CREATE CONSTRAINT country_code IF NOT EXISTS FOR (c:Country) REQUIRE c.code IS UNIQUE;
+
+UNWIND $rows AS row
+MERGE (s:Supplier {id: row.supplier_id})       // 1) MERGE nodes on stable keys…
+  ON CREATE SET s.created_at = datetime()
+SET   s.name = row.legal_name, s.updated_at = datetime()
+MERGE (c:Country {code: row.country_code})
+MERGE (s)-[r:LOCATED_IN]->(c)                  // 2) …then the relationship between BOUND nodes
+SET   r.source = 'erp.suppliers', r.source_key = row.supplier_id,
+      r.run_id = $run_id, r.mapping_version = 'v12', r.asserted_at = datetime();</code></pre>
+      <h3>Phase 4 · Resolve, and Phase 5 · Validate &amp; test</h3>
+      <ul>
+        <li>SHACL (or LinkML/Pydantic validators) runs in <b>CI</b> against fixture data and <b>in the pipeline</b> at ingest. Violations go to <b>quarantine</b>, never silently dropped.</li>
+        <li>Graph health metrics per release: node and edge counts per type, orphan nodes, shifts in degree distribution, share of facts with provenance, open quarantine items.</li>
+        <li>Extraction precision and recall on an SME-labelled gold set (100–300 facts), re-measured whenever the model, prompt or schema changes.</li>
+        <li>A <b>CQ regression suite</b>: every CQ has an expected answer on a fixture graph; this is your unit-test layer.</li>
+      </ul>
+      <h3>Phase 6 · Serve</h3>
+      <p>See <a href="#serving">Serving people and agents</a>.</p>
+      <h3>Phase 7 · Operate &amp; govern</h3>
+      <ul>
+        <li><b>Access control:</b> restrict labels and properties by role. Agents run with the <i>calling user's</i> permissions, never a superuser service account.</li>
+        <li><b>Deletion propagation:</b> when a source record is deleted (retention, a right-to-be-forgotten request), the facts derived from it must be deleted too. This is only possible if provenance exists.</li>
+        <li><b>Ontology change management:</b> deprecate and migrate, never rename silently. Pair each ontology version with its SHACL version, and diff both in CI, because a stricter shape can invalidate data loaded earlier.</li>
+        <li><b>Feedback loop:</b> questions the agent couldn't answer and SME corrections go into the ontology backlog. A graph that stops changing has stopped being used.</li>
+      </ul>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — modelling provenance and time</p>
+        <p><b>Property graph:</b> (1) provenance properties on edges and nodes: <code>source</code>, <code>source_key</code>, <code>run_id</code>, <code>extractor</code>, <code>confidence</code>, <code>asserted_at</code>. (2) The <b>lexical graph</b> (<code>(:Document)-[:HAS_CHUNK]-&gt;(:Chunk)-[:MENTIONS]-&gt;(:Entity)</code>) so any fact can cite a chunk. (3) When several sources assert the same fact with different confidence, make the assertion itself a node (<code>(:Assertion)</code>). It's heavier, but it is the only clean way to keep disagreements visible. <b>RDF:</b> a named graph per source or run, RDF-star / RDF 1.2 for statement-level metadata, and the PROV-O vocabulary.</p>
+        <p><b>Bitemporal facts:</b> <i>valid time</i> (when the fact is true in the world) and <i>transaction time</i> (when the graph learned it) are different. You need both to answer audit questions like "what did we believe on 1 Oct, and was it true?". Graphiti implements this for edges; elsewhere, use <code>valid_from</code>/<code>valid_to</code> plus <code>asserted_at</code>/<code>retracted_at</code>.</p>
+      </div>
+      <div class="quiz">
+        <p class="q">A nightly load crashed halfway and was re-run. Now some suppliers have <i>two</i> <code>LOCATED_IN</code> edges to the same country. Which design choice would have prevented this?</p>
+        <ul class="options">
+          <li>Wrap the whole nightly load in one large transaction</li>
+          <li>Use <code>CREATE</code>, and have application code check whether the edge already exists</li>
+          <li data-correct="true">Uniqueness constraints on node keys, <code>MERGE</code> the nodes first, then <code>MERGE</code> the relationship between the bound nodes, so reruns are idempotent</li>
+        </ul>
+        <div class="explain">Idempotency should be a property of each write, not of how the job is run. One giant transaction doesn't scale and still leaves the <i>next</i> partial rerun unsafe. Check-then-create in application code races with parallel writers. The classic trap is <code>MERGE (a:X {id:1})-[:R]-&gt;(b:Y {id:2})</code> as a single pattern: if the whole pattern doesn't match, Cypher creates all of it, including duplicate <i>nodes</i>. MERGE nodes on constrained keys, then the relationship.</div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="serving">
+      <h2>Serving people and agents</h2>
+      <h3>For people</h3>
+      <p>Lead with search, entity pages and an ontology browser. Show provenance on demand ("why does the graph say this?"). Put explanations into tools people already use (the data catalog, BI, chat) rather than asking them to adopt a new graph app. For "understand our data" questions, a metadata-graph page such as <i>"qty_rm: definition, owner, lineage, related concepts"</i> often matters more than any instance visualisation.</p>
+      <h3>For agents: a toolbox, not a single text-to-query tool</h3>
+      <ol>
+        <li><b><code>get_ontology</code></b>: a <i>slice</i> of the schema (classes, relationships, definitions, example CQs) near the entities in play. Don't dump the whole ontology into the prompt.</li>
+        <li><b><code>resolve_entity(text, type?)</code></b>: full-text + vector search over names and SKOS labels, returning canonical IDs. Most agent failures start when the agent can't find the entity.</li>
+        <li><b>Parameterised query templates</b> for the known CQs (<code>incidents_at_site(site_id, days)</code>): vetted, fast and safe.</li>
+        <li><b>Text-to-Cypher / text-to-SPARQL fallback</b>, with the schema slice and few-shot examples in the prompt, then a validator: a schema check, <code>EXPLAIN</code>, a read-only transaction, a row limit and a timeout. Optionally add an ontology-based check-and-repair loop.</li>
+        <li><b>GraphRAG retrievers</b>: vector search to chunks, then expand the graph neighbourhood (neo4j-graphrag's <code>VectorCypherRetriever</code> pattern); community summaries for global questions.</li>
+        <li><b>Metadata-graph tools</b>: find the datasets, columns and metrics for a concept, then write SQL against the warehouse.</li>
+      </ol>
+      <p>Expose these over <b>MCP</b>. Neo4j's official MCP server (<code>get-schema</code>, <code>read-cypher</code>, <code>write-cypher</code>; disable writes for agents), the Neo4j Labs servers (Cypher, memory, data modelling), and the DataHub and OpenMetadata MCP servers for metadata graphs are all open source. Fabric IQ also exposes its ontology over MCP. The industry is converging on <b>"the ontology, served over MCP"</b> as the contract between data and agents. Return <b>evidence</b> with every answer so the agent can cite its sources.</p>
+
+      <div class="viz">
+        <p class="qhead" id="traceQ"></p>
+        <div class="qpick" role="group" aria-label="Pick a question">
+          <button class="btn qbtn active" data-q="meta">"What does qty_rm mean?"</button>
+          <button class="btn qbtn" data-q="inst">"Suppliers in Jurong incidents?"</button>
+          <button class="btn qbtn" data-q="adhoc">"Open incidents per country?"</button>
+          <button class="btn qbtn" data-q="global">"Recurring incident themes?"</button>
+        </div>
+        <ol class="trace" id="trace"></ol>
+        <div class="vbar">
+          <button class="btn" id="trPlay">▶ Play</button>
+          <button class="btn" id="trStep">Step</button>
+          <button class="btn" id="trReset">Reset</button>
+        </div>
+        <p class="cap">Agent tool-call traces for four kinds of question. Each kind is routed to a different tool: a metadata lookup, a vetted template, guarded text-to-Cypher, or community summaries. The tool calls are illustrative, not a specific framework's API.</p>
+      </div>
+
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — making text-to-Cypher reliable</p>
+        <p>Text-to-Cypher accuracy depends more on the <b>schema</b> than on the model. Use names a person would use, add descriptions to labels and properties, include sample values for enum-like properties, and provide 10–30 worked examples drawn from your CQs. Neo4j's Text2Cypher guide recommends having the agent fetch the schema through a tool first. Neo4j and Google have also published fine-tuned Text2Cypher models (Gemma-based) and an open dataset of about 35k question/Cypher pairs, which is useful if you need an on-prem model. Evaluate the agent against your CQ suite: answer accuracy, citation correctness, number of tool calls, latency and cost per answer.</p>
+      </div>
+      <div class="quiz">
+        <p class="q">Your agent answers "Which suppliers had incidents at Plant Jurong?" wrongly half the time. The logs show it generating <code>MATCH (s:Site {name:'Plant Jurong'})</code>, while the node is named "Jurong Plant". What gives the biggest improvement?</p>
+        <ul class="options">
+          <li>Switch to a larger LLM</li>
+          <li data-correct="true">Add a <code>resolve_entity</code> tool backed by the taxonomy's labels and synonyms, so the agent gets the canonical ID before it queries</li>
+          <li>Load more data into the graph so there are more chances to match</li>
+        </ul>
+        <div class="explain">The query logic is right; the <i>entity grounding</i> is wrong. No model can guess an exact string it has never seen. Resolution against <code>prefLabel</code>/<code>altLabel</code> (and full-text or vector indexes) turns fuzzy user language into IDs, and querying by ID removes the failure entirely. This is also why the taxonomy's synonyms are infrastructure, not decoration.</div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="try">
+      <h2>Try it</h2>
+      <p><b>1 · The whole pipeline in miniature (Python).</b> The same story as the animation: map a table and a JSON payload, take what an LLM extractor would return, resolve entities, validate against the ontology, then answer a competency question with evidence. Pure standard library. Try the experiment in the final comment to watch a false merge happen.</p>
+      <div class="code-runner" data-lang="python">
+        <div class="cr-head"><span class="lang">python</span>
+          <div class="cr-btns"><button class="run">▶ Run</button><button class="copy">Copy</button></div></div>
+        <textarea spellcheck="false" rows="30"># First Run downloads Python (a few seconds); after that it's instant.
+import re, json
+from difflib import SequenceMatcher
+
+# 0) ONTOLOGY: the contract. Allowed (domain, relation, range) patterns.
+ONTOLOGY = {
+    ("Supplier", "LOCATED_IN",  "Country"),
+    ("Shipment", "SHIPPED_BY",  "Supplier"),
+    ("Shipment", "CONTAINS",    "Part"),
+    ("Incident", "INVOLVES",    "Supplier"),
+    ("Incident", "AT_SITE",     "Site"),
+    ("Incident", "CONCERNS",    "Part"),
+    ("Part",     "SUPPLIED_BY", "Supplier"),
+}
+nodes, facts, quarantine = {}, [], []
+
+def add_node(nid, ntype, name):
+    nodes.setdefault(nid, {"type": ntype, "name": name, "aliases": {name}})
+
+# 1) STRUCTURED: ERP rows -> deterministic mapping (no LLM)
+erp = [("S-001", "Acme Corp", "SG"), ("S-002", "Borealis Ltd", "DE")]
+for sid, name, cc in erp:
+    add_node(sid, "Supplier", name); add_node(cc, "Country", cc)
+    facts.append((sid, "LOCATED_IN", cc, f"erp.suppliers#{sid}", 1.0))
+
+# 2) SEMI-STRUCTURED: JSON -> mapping that joins on known keys
+payload = '[{"id":"SH-77","supplier":"S-001","part":{"sku":"P-12","desc":"valve"}}]'
+for sh in json.loads(payload):
+    add_node(sh["id"], "Shipment", sh["id"])
+    add_node(sh["part"]["sku"], "Part", sh["part"]["desc"])
+    facts.append((sh["id"], "SHIPPED_BY", sh["supplier"], "api.shipments", 1.0))
+    facts.append((sh["id"], "CONTAINS", sh["part"]["sku"], "api.shipments", 1.0))
+
+# 3) UNSTRUCTURED: what a schema-guided LLM extractor might return for
+#    "...ACME Corporation's valve batch failed QA at Plant Jurong..."
+llm_out = [
+    (("INC-9", "Incident"), "INVOLVES",    ("ACME Corporation", "Supplier"), 0.91),
+    (("INC-9", "Incident"), "AT_SITE",     ("Plant Jurong", "Site"),         0.88),
+    (("INC-9", "Incident"), "CONCERNS",    ("valve", "Part"),                0.84),
+    (("valve", "Part"),     "SUPPLIED_BY", ("Plant Jurong", "Site"),         0.55),
+]
+
+# 4) ENTITY RESOLUTION: normalise, then fuzzy-match against same-type nodes
+LEGAL = r"\b(corporation|corp|ltd|inc|pte|co)\b\.?"
+def norm(s):
+    s = re.sub(LEGAL, "", s.lower())
+    return re.sub(r"[^a-z0-9 ]", "", s).strip()
+
+seen = {}
+def resolve(name, ntype, threshold=0.85):
+    if (name, ntype) in seen:
+        return seen[(name, ntype)]
+    best, score = None, 0.0
+    for nid, n in nodes.items():
+        if n["type"] != ntype:
+            continue                      # type constraint = cheap blocking
+        for alias in n["aliases"] | {nid}:
+            sc = SequenceMatcher(None, norm(name), norm(alias)).ratio()
+            if sc > score:
+                best, score = nid, sc
+    if score >= threshold:
+        nodes[best]["aliases"].add(name)  # keep the mention: merges stay explainable
+        if name != best:
+            print(f"resolved {name!r:20} -> {best} ({nodes[best]['name']}, score {score:.2f})")
+        seen[(name, ntype)] = best
+        return best
+    add_node(name, ntype, name)
+    print(f"new entity {name!r:20} ({ntype})")
+    seen[(name, ntype)] = name
+    return name
+
+# 5) VALIDATION: every candidate must fit the ontology, or it is quarantined
+for (s, s_t), rel, (o, o_t), conf in llm_out:
+    s_id, o_id = resolve(s, s_t), resolve(o, o_t)
+    pattern = (nodes[s_id]["type"], rel, nodes[o_id]["type"])
+    fact = (s_id, rel, o_id, "incident_2026_11.pdf#p2", conf)
+    (facts if pattern in ONTOLOGY else quarantine).append(fact)
+
+for s, rel, o, src, conf in quarantine:
+    print(f"QUARANTINE {s} -{rel}-> {o}: ({nodes[s]['type']}, {rel}, {nodes[o]['type']}) not in ontology")
+
+# 6) COMPETENCY QUESTION: which suppliers were involved in incidents at
+#    Plant Jurong, and where are they based? Answer with evidence.
+def out(nid, rel):
+    return [(o, src) for s, r, o, src, _ in facts if s == nid and r == rel]
+
+for inc, n in nodes.items():
+    if n["type"] == "Incident" and any(o == "Plant Jurong" for o, _ in out(inc, "AT_SITE")):
+        for sup, src1 in out(inc, "INVOLVES"):
+            for country, src2 in out(sup, "LOCATED_IN"):
+                print(f"ANSWER {nodes[sup]['name']} ({country})  evidence: {src1}, {src2}")
+print(f"graph: {len(nodes)} nodes, {len(facts)} facts, {len(quarantine)} quarantined")
+
+# expected:
+# new entity 'INC-9'              (Incident)
+# resolved 'ACME Corporation'   -> S-001 (Acme Corp, score 1.00)
+# new entity 'Plant Jurong'       (Site)
+# resolved 'valve'              -> P-12 (valve, score 1.00)
+# QUARANTINE P-12 -SUPPLIED_BY-> Plant Jurong: (Part, SUPPLIED_BY, Site) not in ontology
+# ANSWER Acme Corp (SG)  evidence: incident_2026_11.pdf#p2, erp.suppliers#S-001
+# graph: 8 nodes, 7 facts, 1 quarantined
+#
+# TRY: add  (("INC-9", "Incident"), "INVOLVES", ("Acme Logistics", "Supplier"), 0.80),
+#      to llm_out and set threshold=0.4. 'Acme Logistics' (a different company) is
+#      false-merged into S-001 at score 0.44, and the answer prints twice, as if
+#      confirmed by two sources. That is why auto-merge thresholds favour precision.</textarea>
+        <pre class="output"></pre>
+      </div>
+
+      <p><b>2 · A guardrail for agent-written Cypher (JavaScript).</b> The last line of defence before a text-to-Cypher tool touches the graph: block writes, reject labels and relationships that aren't in the ontology (the agent should retry with the schema), and add a row limit. A regex makes a fine demo; in production, add <code>EXPLAIN</code> against the live database, run inside a read-only transaction with a read-only role, and set a timeout.</p>
+      <div class="code-runner" data-lang="js">
+        <div class="cr-head"><span class="lang">javascript</span>
+          <div class="cr-btns"><button class="run">▶ Run</button><button class="copy">Copy</button></div></div>
+        <textarea spellcheck="false" rows="26">const SCHEMA = {
+  labels: ["Supplier", "Country", "Shipment", "Part", "Incident", "Site"],
+  rels:   ["LOCATED_IN", "SHIPPED_BY", "CONTAINS", "INVOLVES", "AT_SITE", "CONCERNS", "SUPPLIED_BY"],
+};
+const WRITE = /\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV)\b|\bCALL\s+(dbms|apoc\.(periodic|create|merge|refactor))/i;
+
+function guard(cypher, maxRows = 100) {
+  // strip comments and string literals, so 'SET screw' doesn't look like a write
+  const q = cypher.replace(/\/\/.*$/gm, "").replace(/'[^']*'|"[^"]*"/g, "''").trim();
+  const issues = [];
+  if (WRITE.test(q)) issues.push("write/admin clause in a read-only tool");
+  for (const m of q.matchAll(/\(\s*\w*\s*:\s*`?(\w+)`?/g))
+    if (!SCHEMA.labels.includes(m[1])) issues.push(`unknown label :${m[1]}`);
+  for (const m of q.matchAll(/\[\s*\w*\s*:\s*`?(\w+)`?/g))
+    if (!SCHEMA.rels.includes(m[1])) issues.push(`unknown relationship :${m[1]}`);
+  if (issues.length) return { ok: false, issues };
+  const safe = /\bLIMIT\s+\d+\s*;?\s*$/i.test(cypher.trim())
+    ? cypher.trim()
+    : cypher.trim().replace(/;?\s*$/, ` LIMIT ${maxRows}`);
+  return { ok: true, query: safe };
+}
+
+const tries = [
+  // 1) a good query from the LLM
+  "MATCH (i:Incident)-[:AT_SITE]->(:Site {name:'Jurong Plant'}) MATCH (i)-[:INVOLVES]->(s:Supplier)-[:LOCATED_IN]->(c:Country) RETURN s.name, c.code",
+  // 2) hallucinated schema: the ontology says Supplier, not Vendor
+  "MATCH (v:Vendor)-[:BASED_IN]->(c:Country) RETURN v.name",
+  // 3) prompt-injected (or confused) write
+  "MATCH (n) DETACH DELETE n",
+  // 4) 'SET' inside a string literal is fine
+  "MATCH (p:Part {desc:'SET screw'}) RETURN p LIMIT 5",
+];
+for (const t of tries) console.log(JSON.stringify(guard(t)));
+// expected:
+// {"ok":true,"query":"MATCH (i:Incident)-[:AT_SITE]->(:Site {name:'Jurong Plant'}) MATCH (i)-[:INVOLVES]->(s:Supplier)-[:LOCATED_IN]->(c:Country) RETURN s.name, c.code LIMIT 100"}
+// {"ok":false,"issues":["unknown label :Vendor","unknown relationship :BASED_IN"]}
+// {"ok":false,"issues":["write/admin clause in a read-only tool"]}
+// {"ok":true,"query":"MATCH (p:Part {desc:'SET screw'}) RETURN p LIMIT 5"}</textarea>
+        <pre class="output"></pre>
+      </div>
+      <p class="depth-note">To try the real thing locally: Neo4j in Docker plus <code>pip install neo4j-graphrag</code> for the property-graph path, or Morph-KGC + Oxigraph + pySHACL for the RDF path. Both run on a laptop.</p>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="poc">
+      <h2>A 6-week PoC plan for your team</h2>
+      <table>
+        <thead><tr><th>Week</th><th>Goal</th><th>Output</th><th>Exit check</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Frame: one domain, one or two workflows; write CQs with SMEs; measure baselines</td><td>20–40 CQs with expected answers; baseline scores for vector RAG and text-to-SQL</td><td>SMEs sign off the CQs</td></tr>
+          <tr><td>2</td><td>Model v0: ontology + taxonomy + shapes; metadata mapping (concept ↔ table/column)</td><td>Ontology repo in git; SKOS with synonyms (English and Chinese if your users need both)</td><td>Every CQ can be written as a graph pattern</td></tr>
+          <tr><td>3</td><td>Load structured and semi-structured data: mappings, stable IDs, MERGE upserts, provenance</td><td>Reproducible orchestrated pipeline; graph v1</td><td>A rerun produces an identical graph</td></tr>
+          <tr><td>4</td><td>Unstructured: parse → schema-guided extraction → ER → validation → quarantine review</td><td>Extraction gold set (100–200 facts) with precision and recall</td><td>Precision meets your auto-publish bar (e.g. ≥ 0.9)</td></tr>
+          <tr><td>5</td><td>Serve: entity pages and explorer for people; MCP toolbox for agents</td><td>Demo UI + agent with resolve / template / guarded-query tools</td><td>The CQ suite runs end to end</td></tr>
+          <tr><td>6</td><td>Evaluate and decide: agent vs baselines on the CQs; SME time per ontology change; cost and latency; list of gaps to production</td><td>PoC report</td><td>Go / no-go against the week-1 metrics</td></tr>
+        </tbody>
+      </table>
+      <p><b>A starter stack, all open source.</b> <i>Property-graph path:</i> Docling → LangExtract or neo4j-graphrag's <code>SimpleKGPipeline</code> → Splink → Neo4j Community (or Apache AGE if you're Postgres-centric) → SHACL via n10s, or LinkML-generated validators → the Neo4j MCP server plus your own template tools → Cytoscape.js or Neo4j's tools for the UI. Ontology authored in Protégé / VocBench and kept in git. <i>RDF path:</i> Morph-KGC or Ontop → Fuseki or Oxigraph → pySHACL → Skosmos.</p>
+      <div class="deep-dive">
+        <p class="depth-note">Deep dive — what to measure so the PoC actually decides something</p>
+        <ul>
+          <li><b>Coverage:</b> the share of CQs the graph can answer at all; this measures the ontology.</li>
+          <li><b>Correctness:</b> agent accuracy on CQs vs the baselines, with citation correctness scored separately.</li>
+          <li><b>Build quality:</b> extraction precision and recall; ER precision on a labelled sample of pairs; quarantine rate.</li>
+          <li><b>Cost to change:</b> SME hours per ontology change, and the time from a source change to an updated graph. This predicts total cost of ownership better than any benchmark.</li>
+          <li><b>Unit economics:</b> LLM cost per 1,000 documents indexed and per answered question; p95 latency.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="pitfalls">
+      <h2>Where people go wrong</h2>
+      <div class="callout pitfall"><span class="tag">Boiling the ocean</span>
+        <p>Trying to model the whole enterprise before shipping anything. Model one use case's CQs, ship it, and grow the ontology one use case at a time.</p></div>
+      <div class="callout pitfall"><span class="tag">The graph is just the database schema</span>
+        <p>A direct mapping with one label per table and one edge per foreign key adds a database and no meaning. Model business concepts; tables are sources, not classes.</p></div>
+      <div class="callout pitfall"><span class="tag">Schema-free extraction in production</span>
+        <p>Relation sprawl and drifting types make the graph impossible to query consistently. Use schema-free extraction to discover, and schema-guided extraction to build.</p></div>
+      <div class="callout pitfall"><span class="tag">Treating LLM output as fact</span>
+        <p>A fact with no source, confidence or extractor version can't be trusted, debugged or deleted. Every fact needs provenance, and low-confidence facts go to review.</p></div>
+      <div class="callout pitfall"><span class="tag">Skipping or over-tuning entity resolution</span>
+        <p>Duplicates fragment the graph; aggressive thresholds create false relationships. Measure precision, keep merges reversible, and tune per entity type.</p></div>
+      <div class="callout pitfall"><span class="tag">An agent with superpowers</span>
+        <p>Raw text-to-Cypher running under a write-capable service account. Use templates first, guarded read-only queries as the fallback, and the caller's own permissions.</p></div>
+      <div class="callout pitfall"><span class="tag">Expecting GraphRAG to win everywhere</span>
+        <p>For single-passage fact lookups, vector RAG is cheaper and just as good. Global graph search can multiply token use by orders of magnitude. Route each question type to the right tool.</p></div>
+      <div class="callout pitfall"><span class="tag">No owner for meaning</span>
+        <p>An ontology without named SMEs, a change process and a release cadence drifts until people stop trusting it. Governance is part of the product.</p></div>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="cheatsheet">
+      <h2>Cheat-sheet</h2>
+      <table>
+        <thead><tr><th>If you need…</th><th>Reach for</th></tr></thead>
+        <tbody>
+          <tr><td>Tables → graph</td><td>RML/YARRRML + Morph-KGC (RDF), Cypher <code>MERGE</code> / bulk import (LPG), Ontop to virtualise</td></tr>
+          <tr><td>JSON / XML → graph</td><td>RML with JSONPath/XPath; SPARQL Anything to explore; <code>apoc.load.json</code></td></tr>
+          <tr><td>Documents → graph</td><td>Docling → neo4j-graphrag / LlamaIndex / LangExtract (schema-guided) → resolve → validate</td></tr>
+          <tr><td>"What's in this corpus?"</td><td>Schema-free GraphRAG / LightRAG on a sample, then curate an ontology from the results</td></tr>
+          <tr><td>Facts that change over time</td><td>Graphiti (bi-temporal edges) or explicit validity intervals</td></tr>
+          <tr><td>Ontology authoring</td><td>Protégé / WebProtégé, ROBOT + ODK in CI, LinkML</td></tr>
+          <tr><td>Taxonomy management</td><td>SKOS in VocBench 3, published with Skosmos; TnT-LLM / BERTopic to propose categories</td></tr>
+          <tr><td>Validation</td><td>SHACL (pySHACL, Jena, n10s) or generated Pydantic validators</td></tr>
+          <tr><td>Entity resolution</td><td>Splink (records), Zingg / dedupe (active learning), LLM rerank for text mentions</td></tr>
+          <tr><td>Agent access</td><td>MCP: schema slice + resolve_entity + templates + guarded text-to-Cypher + GraphRAG retrievers</td></tr>
+          <tr><td>"What does this column mean?"</td><td>A metadata graph (DataHub / OpenMetadata) linked to your ontology</td></tr>
+        </tbody>
+      </table>
+      <h3>Rules of thumb</h3>
+      <ul>
+        <li>Competency questions first; they become your ontology scope <i>and</i> your test suite.</li>
+        <li>Deterministic where the data allows it, probabilistic only where it must be, and validated everywhere.</li>
+        <li>Stable IDs, MERGE on constrained keys, provenance on every fact, and reruns that change nothing.</li>
+        <li>Precision over recall for automatic merges and auto-published extractions.</li>
+        <li>Agents get a slice of the ontology, entity resolution, templates and a guarded fallback, never raw write access.</li>
+        <li>Graphs pay off on meaning, joins and multi-hop questions; pick PoC questions there.</li>
+      </ul>
+      <h3>Production-readiness checklist</h3>
+      <ul class="check">
+        <li>Ontology, taxonomy and shapes are versioned in git, with SME approval on changes</li>
+        <li>A system of record and a precedence rule exist for every property</li>
+        <li>Every load is idempotent and incremental (CDC, content hashes)</li>
+        <li>Every fact carries source, run, extractor version, confidence and timestamps</li>
+        <li>ER decisions are logged and reversible; precision is measured per entity type</li>
+        <li>SHACL / constraint checks run in CI and at ingest; violations are quarantined</li>
+        <li>A CQ regression suite and an extraction gold set run on every release</li>
+        <li>Agents use read-only, permission-scoped, guarded tools over MCP</li>
+        <li>Deletions propagate from sources to derived facts</li>
+        <li>LLM cost, latency and graph health metrics are monitored</li>
+      </ul>
+    </section>
+
+    <!-- ===================================================== -->
+    <section id="reading">
+      <h2>Further reading</h2>
+      <h3>Foundations</h3>
+      <ul>
+        <li><a class="ref" href="https://arxiv.org/abs/2003.02320">Hogan et al. — Knowledge Graphs (ACM Computing Surveys)</a>: the most complete open overview of data models, schemas, identity, quality and refinement.</li>
+        <li><a class="ref" href="https://doi.org/10.1007/978-3-031-01916-6">Sequeda &amp; Lassila — Designing and Building Enterprise Knowledge Graphs</a>: a short book on the people, process and mapping side of enterprise KGs.</li>
+        <li><a class="ref" href="https://www.w3.org/TR/shacl/">W3C SHACL</a> · <a class="ref" href="https://www.w3.org/TR/skos-reference/">SKOS</a> · <a class="ref" href="https://www.w3.org/TR/prov-o/">PROV-O</a>: the three specifications you will actually use.</li>
+      </ul>
+      <h3>Evidence &amp; experiments</h3>
+      <ul>
+        <li><a class="ref" href="https://arxiv.org/abs/2311.07509">Sequeda, Allemang &amp; Jacob — KG benchmark for enterprise SQL QA</a> and the <a class="ref" href="https://arxiv.org/abs/2405.11706">ontology check-and-repair follow-up</a>: the strongest argument for semantics in enterprise question answering.</li>
+        <li><a class="ref" href="https://arxiv.org/abs/2404.17723">LinkedIn — RAG with Knowledge Graphs for customer service QA</a>: a deployed system with measured business impact.</li>
+        <li><a class="ref" href="https://arxiv.org/abs/2506.05690">GraphRAG-Bench — When to use graphs in RAG</a>: where graph retrieval helps and where it doesn't.</li>
+        <li><a class="ref" href="https://arxiv.org/abs/2404.16130">Edge et al. — From Local to Global (GraphRAG)</a> and <a class="ref" href="https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/">LazyGraphRAG</a>: community summaries and the indexing-cost trade-off.</li>
+        <li><a class="ref" href="https://arxiv.org/abs/2510.20345">LLM-empowered knowledge graph construction: a survey (2025)</a>: map of the extraction, fusion and reasoning literature.</li>
+        <li><a class="ref" href="https://www.tib-op.org/ojs/index.php/ocp/article/view/2913">LLMs4OL 2025 overview</a> and <a class="ref" href="https://arxiv.org/abs/2503.05388">Lippolis et al. — Ontology generation using LLMs</a>: what LLMs can and can't do for ontology work.</li>
+        <li><a class="ref" href="https://arxiv.org/abs/2403.12173">TnT-LLM</a>: building a taxonomy from text with an LLM, then scaling the labelling.</li>
+      </ul>
+      <h3>Tools</h3>
+      <ul>
+        <li><a class="ref" href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html">neo4j-graphrag KG Builder guide</a> · <a class="ref" href="https://github.com/neo4j-labs/llm-graph-builder">LLM Graph Builder</a> · <a class="ref" href="https://neo4j.com/blog/genai/text2cypher-guide/">Text2Cypher guide</a> · <a class="ref" href="https://github.com/neo4j/mcp">Neo4j MCP server</a></li>
+        <li><a class="ref" href="https://github.com/microsoft/graphrag">Microsoft GraphRAG</a> · <a class="ref" href="https://github.com/HKUDS/LightRAG">LightRAG</a> · <a class="ref" href="https://github.com/OSU-NLP-Group/HippoRAG">HippoRAG 2</a> · <a class="ref" href="https://github.com/getzep/graphiti">Graphiti</a> (<a class="ref" href="https://arxiv.org/abs/2501.13956">paper</a>) · <a class="ref" href="https://github.com/topoteretes/cognee">Cognee</a> · <a class="ref" href="https://github.com/OpenSPG/KAG">KAG</a></li>
+        <li><a class="ref" href="https://github.com/google/langextract">LangExtract</a> · <a class="ref" href="https://github.com/docling-project/docling">Docling</a> · <a class="ref" href="https://github.com/monarch-initiative/ontogpt">OntoGPT</a> · <a class="ref" href="https://arxiv.org/abs/2502.09956">KGGen</a> · <a class="ref" href="https://arxiv.org/abs/2409.03284">iText2KG</a> · <a class="ref" href="https://arxiv.org/abs/2404.03868">EDC</a></li>
+        <li><a class="ref" href="https://github.com/oeg-upm/morph-kgc">Morph-KGC</a> · <a class="ref" href="https://ontop-vkg.org/guide/">Ontop</a> · <a class="ref" href="https://rml.io/">RML</a> · <a class="ref" href="https://linkml.io/">LinkML</a> · <a class="ref" href="https://github.com/moj-analytical-services/splink">Splink</a></li>
+        <li><a class="ref" href="https://www.theregister.com/2025/10/14/kuzudb_abandoned/">The Register on Kùzu's archival</a>: a short case study in open-source project risk.</li>
+      </ul>
+    </section>
+
+    <footer>Generated for on-demand learning · December 2026 · tool versions and statuses change quickly, so verify licences and releases before adopting · edit the code cells freely.</footer>
+  </main>
+</div>
+
+<script>
+/* ---------- theme ---------- */
+const root=document.documentElement;
+document.getElementById('themeBtn').onclick=()=>{
+  root.dataset.theme = root.dataset.theme==='dark' ? '' : 'dark';
+};
+
+/* ---------- depth toggle ---------- */
+const depthBtn=document.getElementById('depthBtn'), depthNote=document.getElementById('depthNote');
+depthBtn.onclick=()=>{
+  const skim=root.classList.toggle('skim');
+  depthBtn.textContent = skim ? 'Mode: Skim' : 'Mode: Full detail';
+  depthBtn.dataset.mode = skim ? 'skim' : 'full';
+  depthNote.textContent = skim ? 'Skim mode — deep-dive blocks hidden' : 'Full mode — deep-dive blocks visible';
+};
+
+/* ---------- build TOC + scroll-spy ---------- */
+const toc=document.getElementById('toc'), secs=[...document.querySelectorAll('main section[id]')];
+secs.forEach(s=>{
+  const h=s.querySelector('h2'); if(!h) return;
+  const a=document.createElement('a'); a.href='#'+s.id; a.textContent=h.textContent; a.dataset.for=s.id;
+  toc.appendChild(a);
+});
+const spy=new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){
+    toc.querySelectorAll('a').forEach(a=>a.classList.toggle('active',a.dataset.for===e.target.id));
+  }});
+},{rootMargin:'-20% 0px -70% 0px'});
+secs.forEach(s=>spy.observe(s));
+
+/* ---------- in-page fragment links (srcdoc-safe) ---------- */
+/* When this file is embedded via <iframe srcdoc>, its document base URL is the
+   PARENT page, so a bare "#id" link would navigate the frame to <parent>#id and
+   reload the whole host page inside itself. Intercept fragment links (TOC and
+   any others) and scroll within this document instead. */
+document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[href^="#"]'); if(!a) return;
+  const id=decodeURIComponent(a.getAttribute('href').slice(1)); if(!id) return;
+  const el=document.getElementById(id); if(!el) return;
+  e.preventDefault(); el.scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+/* ---------- progress bar ---------- */
+const prog=document.getElementById('progress');
+addEventListener('scroll',()=>{
+  const h=document.documentElement, max=h.scrollHeight-h.clientHeight;
+  prog.style.width=(max>0?(h.scrollTop/max*100):0)+'%';
+},{passive:true});
+
+/* ---------- quizzes ---------- */
+document.querySelectorAll('.quiz').forEach(q=>{
+  const opts=q.querySelectorAll('.options li');
+  opts.forEach(li=>li.onclick=()=>{
+    if(q.classList.contains('answered')) return;
+    q.classList.add('answered');
+    opts.forEach(o=>{o.classList.add('locked');
+      if(o.dataset.correct) o.classList.add('correct');});
+    if(!li.dataset.correct) li.classList.add('wrong');
+  });
+});
+
+/* ---------- code runners ---------- */
+function fmt(v){ if(typeof v==='object'){try{return JSON.stringify(v);}catch(e){return String(v);}} return String(v); }
+function runJS(code,out){
+  const logs=[]; const c={log:(...a)=>logs.push(a.map(fmt).join(' ')),
+    error:(...a)=>logs.push('⚠ '+a.map(fmt).join(' ')), warn:(...a)=>logs.push(a.map(fmt).join(' '))};
+  try{ const r=new Function('console',code)(c); if(r!==undefined) logs.push(fmt(r)); }
+  catch(e){ logs.push('⚠ '+e); }
+  out.textContent = logs.join('\n') || '(no output)';
+}
+let pyodide=null;
+function ensurePy(out){
+  if(pyodide) return pyodide;
+  out.textContent='Loading Python runtime…';
+  pyodide=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js';
+    s.onload=async()=>{ try{ res(await loadPyodide()); }catch(e){ rej(e); } };
+    s.onerror=()=>rej(new Error('Could not load Pyodide (needs internet).'));
+    document.head.appendChild(s);
+  });
+  return pyodide;
+}
+async function runPy(code,out){
+  try{
+    const py=await ensurePy(out);
+    py.runPython('import sys,io\nsys.stdout=io.StringIO()\nsys.stderr=sys.stdout');
+    py.runPython(code);
+    out.textContent = py.runPython('sys.stdout.getvalue()') || '(no output)';
+  }catch(e){ out.textContent='⚠ '+e; }
+}
+document.querySelectorAll('.code-runner').forEach(cr=>{
+  const ta=cr.querySelector('textarea'), out=cr.querySelector('.output'),
+        lang=cr.dataset.lang||'js';
+  cr.querySelector('.run').onclick=()=> lang==='python' ? runPy(ta.value,out) : runJS(ta.value,out);
+  cr.querySelector('.copy').onclick=()=>{ navigator.clipboard?.writeText(ta.value);
+    const b=cr.querySelector('.copy'), t=b.textContent; b.textContent='Copied'; setTimeout(()=>b.textContent=t,1000); };
+});
+
+/* ---------- visual explainer 1: watch a knowledge graph get built ----------
+   state = (stage 0..7, t 0..1 progress of the transition INTO that stage).
+   Nodes/edges declare the stage they appear in; candidates merge or get
+   quarantined in later stages. Layout switches to a stacked version on narrow
+   screens so labels stay legible on a phone. */
+(function(){
+  const cv=document.getElementById('viz'); if(!cv) return;
+  const ctx=cv.getContext('2d'), narr=document.getElementById('vizNarr'), playBtn=document.getElementById('vizPlay');
+  const COL={Supplier:'#d0702f',Country:'#3f86c4',Shipment:'#21968a',Part:'#8b62c9',Incident:'#cf4a45',Site:'#4c9a3c'};
+  // x,y: wide layout; nx,ny: narrow (phone) layout. Both normalised to the graph area.
+  const N=[
+    {id:'SG', label:'SG', type:'Country', x:.06,y:.15, nx:.10,ny:.46, at:1},
+    {id:'DE', label:'DE', type:'Country', x:.06,y:.88, nx:.07,ny:.95, at:1},
+    {id:'S1', label:'Acme Corp', type:'Supplier', x:.36,y:.15, nx:.22,ny:.20, at:1},
+    {id:'S2', label:'Borealis Ltd', type:'Supplier', x:.36,y:.88, nx:.40,ny:.95, at:1},
+    {id:'SH', label:'SH-77', type:'Shipment', x:.62,y:.05, nx:.62,ny:.03, at:2},
+    {id:'P12',label:'P-12 valve', type:'Part', x:.89,y:.15, nx:.84,ny:.20, at:2},
+    {id:'INC',label:'INC-9', type:'Incident', x:.58,y:.47, nx:.52,ny:.50, at:3,cand:1},
+    {id:'cA', label:'"ACME Corporation"', type:'Supplier', x:.34,y:.64, nx:.30,ny:.74, at:3,cand:1,merge:4,into:'S1'},
+    {id:'cV', label:'"valve"', type:'Part', x:.76,y:.33, nx:.70,ny:.30, at:3,cand:1,merge:4,into:'P12'},
+    {id:'JUR',label:'Plant Jurong', type:'Site', x:.84,y:.82, nx:.80,ny:.86, at:3,cand:1},
+  ];
+  const byId={}; N.forEach(n=>byId[n.id]=n);
+  const E=[
+    {a:'S1',b:'SG',r:'LOCATED_IN',at:1},
+    {a:'S2',b:'DE',r:'LOCATED_IN',at:1},
+    {a:'SH',b:'S1',r:'SHIPPED_BY',at:2},
+    {a:'SH',b:'P12',r:'CONTAINS',at:2},
+    {a:'INC',b:'cA',r:'INVOLVES',at:3,cand:1,conf:.91},
+    {a:'INC',b:'JUR',r:'AT_SITE',at:3,cand:1,conf:.88},
+    {a:'INC',b:'cV',r:'CONCERNS',at:3,cand:1,conf:.84},
+    {a:'cV',b:'JUR',r:'SUPPLIED_BY',at:3,cand:1,conf:.55,bad:1},
+  ];
+  const PATH=['JUR','INC','S1','SG'], PATH_E=new Set(['INC>JUR','INC>cA','S1>SG']);
+  const PILLS=['Map','Extract','Resolve','Validate','Publish','Query'], PILL_OF=[-1,0,0,1,2,3,4,5];
+  const SRC=[
+    {t:'erp.suppliers', short:'▦ ERP table', lines:['S-001  Acme Corp     SG','S-002  Borealis Ltd  DE']},
+    {t:'api/shipments', short:'{ } JSON API', lines:['{"id":"SH-77",',' "supplier":"S-001",',' "part":"P-12"}']},
+    {t:'incident_2026_11.pdf', short:'¶ PDF report', lines:['…ACME Corporation’s','valve batch failed QA','at Plant Jurong…']},
+  ];
+  const SRC_ON={1:[0],2:[1],3:[2],7:[0,2]};
+  const CAP=[
+    '<b>Three sources, three shapes.</b> An ERP table, a shipments JSON API and an incident report PDF. Press <b>Play</b> or <b>Step</b> to build the graph.',
+    '<b>Map (structured).</b> A declarative mapping turns each ERP row into a <i>Supplier</i> node and a <code>LOCATED_IN</code> edge. No LLM is involved: keys and columns are known, so the result is deterministic.',
+    '<b>Map (semi-structured).</b> The JSON is mapped with JSONPath-style iterators. Its <code>supplier</code> field holds <code>S-001</code>, a key the graph already has, so the join to Acme Corp is exact.',
+    '<b>Extract (unstructured).</b> A schema-guided LLM reads the PDF and proposes <i>candidate</i> facts (dashed), with confidences. The ontology restricts which types it may use, but the strings ("ACME Corporation", "valve") are not yet linked to anything known.',
+    '<b>Resolve.</b> Matching links "ACME Corporation" to Supplier <code>S-001</code> and "valve" to Part <code>P-12</code>. The original mentions are kept as aliases with the match score, so a merge can be undone. "Plant Jurong" matches nothing and becomes a new Site.',
+    '<b>Validate.</b> Shapes check every candidate. Now that "valve" is resolved, the LLM\'s guess <code>P-12 –SUPPLIED_BY→ Plant Jurong</code> breaks the ontology: <code>SUPPLIED_BY</code> must point at a Supplier, not a Site. It goes to the <b>quarantine</b> queue for an SME instead of into the graph.',
+    '<b>Publish.</b> The validated facts are upserted idempotently (<code>MERGE</code> on stable IDs) as graph version v42. Every edge carries its source, run ID, extractor version and timestamp.',
+    '<b>Query.</b> An agent asks: <i>"Which suppliers were involved in QA incidents at Plant Jurong, and where are they based?"</i> It traverses Site ← <code>AT_SITE</code> – Incident – <code>INVOLVES</code> → Supplier – <code>LOCATED_IN</code> → Country and answers <b>Acme Corp (SG)</b>, citing PDF page 2 and the ERP row. Vector search over chunks alone could not join the PDF to the ERP\'s country field.',
+  ];
+  const MAX=7;
+  let stage=0, t=1, raf=null, hold=null, playing=false, L=null;
+  const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+  const cssv=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+
+  function layout(){
+    const W=Math.max(280, Math.round(cv.clientWidth||cv.parentElement.clientWidth-32));
+    const narrow=W<560, H=narrow?440:370, dpr=Math.min(2,window.devicePixelRatio||1);
+    if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+    L = narrow
+      ? {W,H,dpr,narrow,src:{x:0,y:6,w:W,h:30},pills:{x:4,y:46,w:W-8,h:24},g:{x:6,y:90,w:W-12,h:H-90-40},badgeY:H-14,fs:11}
+      : {W,H,dpr,narrow,src:{x:8,y:8,w:166,h:H-16},pills:{x:190,y:8,w:W-198,h:24},g:{x:194,y:50,w:W-204,h:H-50-42},badgeY:H-14,fs:12};
+  }
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function clip(px,py,q){ // boundary point of q's pill along the line p→q
+    const dx=px-q.x, dy=py-q.y; if(!dx&&!dy) return [q.x,q.y];
+    const s=Math.min(q.w/2/Math.max(Math.abs(dx),1e-6), q.h/2/Math.max(Math.abs(dy),1e-6));
+    return [q.x+dx*Math.min(s,1), q.y+dy*Math.min(s,1)];
+  }
+  const xy=n=>L.narrow?[n.nx,n.ny]:[n.x,n.y];
+  function nodeState(n){
+    if(stage<n.at) return null;
+    let a=stage===n.at?ease(t):1, [x,y]=xy(n), gone=false;
+    if(n.merge && stage>=n.merge){
+      const k=stage===n.merge?ease(t):1, [tx,ty]=xy(byId[n.into]);
+      x+=(tx-x)*k; y+=(ty-y)*k; a*=1-k; if(k>=1) gone=true;
+    }
+    return {x,y,a,gone};
+  }
+
+  function draw(){
+    if(!L) layout();
+    const {W,H,dpr,g,fs}=L, ink=cssv('--ink'), muted=cssv('--muted'), line=cssv('--line'),
+      bg=cssv('--bg'), panel=cssv('--panel'), acc=cssv('--accent'), soft=cssv('--accent-soft'),
+      bad=cssv('--bad'), ok=cssv('--ok'), sans=cssv('--sans')||'sans-serif', mono=cssv('--mono')||'monospace';
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H); ctx.globalAlpha=1; ctx.setLineDash([]);
+
+    // --- sources
+    const on=SRC_ON[stage]||[];
+    if(L.narrow){
+      const cw=(L.src.w-16)/3;
+      SRC.forEach((s,i)=>{const x=L.src.x+4+i*(cw+4), act=on.includes(i);
+        rr(x,L.src.y,cw,L.src.h,8); ctx.fillStyle=act?soft:panel; ctx.fill();
+        ctx.lineWidth=act?2:1; ctx.strokeStyle=act?acc:line; ctx.stroke();
+        ctx.fillStyle=act?acc:muted; ctx.font=`600 11px ${sans}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(s.short,x+cw/2,L.src.y+L.src.h/2);});
+    } else {
+      const gap=10, ch=(L.src.h-2*gap)/3;
+      SRC.forEach((s,i)=>{const y=L.src.y+i*(ch+gap), act=on.includes(i);
+        rr(L.src.x,y,L.src.w,ch,10); ctx.fillStyle=act?soft:panel; ctx.fill();
+        ctx.lineWidth=act?2:1; ctx.strokeStyle=act?acc:line; ctx.stroke();
+        ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+        ctx.fillStyle=act?acc:muted; ctx.font=`600 10.5px ${sans}`;
+        ctx.fillText(['TABLE','JSON','TEXT'][i],L.src.x+10,y+17);
+        ctx.fillStyle=ink; ctx.font=`600 11px ${mono}`; ctx.fillText(s.t,L.src.x+10,y+33);
+        ctx.fillStyle=muted; ctx.font=`10.5px ${mono}`;
+        s.lines.forEach((ln,j)=>ctx.fillText(ln,L.src.x+10,y+51+j*15));});
+    }
+
+    // --- stage pills
+    const pi=PILL_OF[stage], pg=5, pw=(L.pills.w-pg*5)/6;
+    PILLS.forEach((p,i)=>{const x=L.pills.x+i*(pw+pg), y=L.pills.y;
+      rr(x,y,pw,L.pills.h,12);
+      if(i===pi){ctx.fillStyle=acc;ctx.fill();} else if(i<pi){ctx.fillStyle=soft;ctx.fill();}
+      ctx.lineWidth=1; ctx.strokeStyle=i<=pi?acc:line; ctx.stroke();
+      ctx.fillStyle=i===pi?'#fff':(i<pi?acc:muted); ctx.font=`600 ${L.narrow?10.5:12}px ${sans}`;
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p,x+pw/2,y+L.pills.h/2+.5);});
+
+    // --- node geometry (pixel space, clamped inside the graph area)
+    ctx.font=`600 ${fs}px ${sans}`;
+    const P={};
+    N.forEach(n=>{const s=nodeState(n); if(!s) return;
+      const w=ctx.measureText(n.label).width+18, h=fs+12;
+      let x=g.x+s.x*g.w, y=g.y+s.y*g.h;
+      x=Math.max(g.x+w/2,Math.min(g.x+g.w-w/2,x)); y=Math.max(g.y+h/2,Math.min(g.y+g.h-h/2,y));
+      P[n.id]={x,y,w,h,a:s.a,gone:s.gone,n};});
+    const end=id=>{const p=P[id]; if(p&&!p.gone) return p; const n=byId[id]; return n&&n.into?P[n.into]:p;};
+    const q=stage===7, qk=q?ease(t):0;
+
+    // --- edges
+    E.forEach(e=>{
+      if(stage<e.at) return;
+      let a=stage===e.at?ease(t):1;
+      if(e.bad && stage>=6){ if(stage===6) a*=1-ease(t); else return; }
+      const A=end(e.a), B=end(e.b); if(!A||!B) return;
+      const onPath=PATH_E.has(e.a+'>'+e.b);
+      if(q && !onPath) a*=1-.75*qk;
+      const isBad=e.bad && stage>=5, dashed=e.cand && stage<6;
+      const [x1,y1]=clip(B.x,B.y,A), [x2,y2]=clip(A.x,A.y,B);
+      ctx.globalAlpha=a;
+      ctx.strokeStyle=isBad?bad:(q&&onPath?acc:muted); ctx.lineWidth=q&&onPath?1.5+2*qk:(isBad?2:1.4);
+      ctx.setLineDash(dashed?[5,4]:[]);
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
+      const ang=Math.atan2(y2-y1,x2-x1), ah=7;
+      ctx.fillStyle=ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(x2,y2);
+      ctx.lineTo(x2-ah*Math.cos(ang-.4),y2-ah*Math.sin(ang-.4)); ctx.lineTo(x2-ah*Math.cos(ang+.4),y2-ah*Math.sin(ang+.4));
+      ctx.closePath(); ctx.fill();
+      let lab=e.r; if(dashed&&e.conf&&!isBad) lab+=' '+e.conf.toFixed(2).slice(1); if(isBad) lab+=' ✕';
+      ctx.font=`${L.narrow?9.5:10}px ${mono}`; const lw=ctx.measureText(lab).width+6;
+      let mx=(x1+x2)/2, my=(y1+y2)/2; const len=Math.hypot(x2-x1,y2-y1);
+      if(lw+10>len){ // short edge: lift the label off the line instead of covering the nodes
+        let nx=-(y2-y1)/(len||1), ny=(x2-x1)/(len||1); if(ny>0){nx=-nx;ny=-ny;} mx+=nx*11; my+=ny*11; }
+      ctx.fillStyle=bg; ctx.fillRect(mx-lw/2,my-7,lw,14);
+      ctx.fillStyle=isBad?bad:(q&&onPath?acc:muted); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(lab,mx,my+.5);
+    });
+    ctx.globalAlpha=1;
+
+    // --- nodes
+    Object.values(P).forEach(p=>{
+      if(p.a<=0.01) return;
+      const n=p.n, col=COL[n.type], cand=n.cand && stage<6;
+      let a=p.a; if(q && !PATH.includes(n.id)) a*=1-.7*qk;
+      ctx.globalAlpha=a;
+      rr(p.x-p.w/2,p.y-p.h/2,p.w,p.h,p.h/2);
+      ctx.fillStyle=cand?rgba(col,.08):rgba(col,.22); ctx.fill();
+      ctx.lineWidth=q&&PATH.includes(n.id)?1.5+1.5*qk:1.5; ctx.strokeStyle=col; ctx.setLineDash(cand?[4,3]:[]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=ink; ctx.font=`600 ${fs}px ${sans}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(n.label,p.x,p.y+.5);
+    });
+    ctx.globalAlpha=1;
+
+    // --- travelling query token
+    if(q && t>0 && t<1){
+      const pts=PATH.map(id=>P[id]).filter(Boolean);
+      if(pts.length===PATH.length){
+        const seg=(pts.length-1)*ease(t), i=Math.min(Math.floor(seg),pts.length-2), f=seg-i;
+        const x=pts[i].x+(pts[i+1].x-pts[i].x)*f, y=pts[i].y+(pts[i+1].y-pts[i].y)*f;
+        ctx.fillStyle=acc; ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle=bg; ctx.lineWidth=2; ctx.stroke();
+      }
+    }
+
+    // --- status badges
+    const badges=[];
+    if(stage>=4) badges.push(['≡ 2 resolved',acc]);
+    if(stage>=5) badges.push(['⚠ 1 quarantined',bad]);
+    if(stage>=6) badges.push(['✓ v42 published',ok]);
+    ctx.font=`600 ${L.narrow?11:12}px ${sans}`; ctx.textBaseline='middle'; ctx.textAlign='left';
+    let bx=g.x;
+    badges.forEach(([txt,c])=>{const w=ctx.measureText(txt).width+16;
+      rr(bx,L.badgeY-11,w,22,11); ctx.fillStyle=bg; ctx.fill(); ctx.strokeStyle=c; ctx.lineWidth=1.2; ctx.stroke();
+      ctx.fillStyle=c; ctx.fillText(txt,bx+8,L.badgeY+.5); bx+=w+8;});
+    if(stage===0){ctx.fillStyle=muted; ctx.font=`italic ${fs+1}px ${sans}`; ctx.textAlign='center';
+      ctx.fillText('empty graph — press Play or Step',g.x+g.w/2,g.y+g.h/2);}
+  }
+
+  function setNarr(){ narr.innerHTML=CAP[stage]; }
+  function animate(dur){
+    cancelAnimationFrame(raf); const t0=performance.now();
+    const tick=now=>{ t=Math.min(1,(now-t0)/dur); draw(); if(t<1) raf=requestAnimationFrame(tick); else { raf=null; if(playing) hold=setTimeout(next, stage===MAX?0:1700); } };
+    raf=requestAnimationFrame(tick);
+  }
+  function next(){
+    if(stage>=MAX){ stop(); return; }
+    stage++; t=0; setNarr(); animate(stage===MAX?1800:800);
+  }
+  function stop(){ playing=false; clearTimeout(hold); playBtn.textContent='▶ Play'; }
+  function reset(){ stop(); cancelAnimationFrame(raf); raf=null; stage=0; t=1; setNarr(); draw(); }
+
+  playBtn.onclick=()=>{
+    if(playing){ stop(); return; }
+    if(stage>=MAX) reset();
+    playing=true; playBtn.textContent='⏸ Pause';
+    if(!raf) next();
+  };
+  document.getElementById('vizStep').onclick=()=>{ stop(); if(raf){ cancelAnimationFrame(raf); raf=null; t=1; draw(); } next(); };
+  document.getElementById('vizReset').onclick=reset;
+  const redraw=()=>{ layout(); draw(); };
+  if('ResizeObserver' in window) new ResizeObserver(redraw).observe(cv.parentElement); else addEventListener('resize',redraw);
+  new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  reset();
+})();
+
+/* ---------- visual explainer 2: agent tool-call trace player ---------- */
+(function(){
+  const list=document.getElementById('trace'); if(!list) return;
+  const head=document.getElementById('traceQ'), btns=[...document.querySelectorAll('.qbtn')],
+        playBtn=document.getElementById('trPlay');
+  const T={
+    meta:{kind:'Metadata graph · definition lookup',
+      q:'What does qty_rm in fact_shipments mean, and who owns it?',
+      steps:[
+        {tool:'resolve_entity',args:'{"text": "qty_rm", "types": ["Column", "Concept"]}',
+         ret:'Column  wh.fact_shipments.qty_rm   score 0.97',
+         note:'Matched on the column-name index. The agent now holds a stable ID instead of a guess.'},
+        {tool:'get_neighbors',args:'{"id": "wh.fact_shipments.qty_rm", "rels": ["MAPS_TO", "DERIVED_FROM", "OWNED_BY"]}',
+         ret:'MAPS_TO       → Concept "Raw material quantity"  (altLabels: "RM qty", "原材料数量")\nDERIVED_FROM  → erp.po_lines.qty   (lineage run 2026-11-30)\nOWNED_BY      → Team "Procurement Data"',
+         note:'One hop through the metadata graph returns business meaning, lineage and ownership together.'},
+        {tool:'get_definition',args:'{"concept": "tax:RawMaterialQty"}',
+         ret:'skos:definition "Quantity of unprocessed input material on a shipment line."\nunit: kilogram (QUDT)   glossary release v3.2',
+         note:'The definition comes from the SME-approved taxonomy, not from the LLM\'s general knowledge.'},
+      ],
+      answer:'qty_rm is the raw-material quantity per shipment line, in kg (concept "Raw material quantity", glossary v3.2). It is derived from erp.po_lines.qty and owned by the Procurement Data team.',
+      anote:'No instance data was touched. When the goal is "help people understand our data", this is the question business users ask most.'},
+    inst:{kind:'Instance graph · multi-hop, vetted template',
+      q:'Which suppliers were involved in QA incidents at Plant Jurong, and where are they based?',
+      steps:[
+        {tool:'get_ontology',args:'{"near": ["Incident", "Site", "Supplier"]}',
+         ret:'(Incident)-[:AT_SITE]->(Site)\n(Incident)-[:INVOLVES]->(Supplier)\n(Supplier)-[:LOCATED_IN]->(Country)',
+         note:'A slice of the ontology, not all of it, keeps the prompt small and the vocabulary exact.'},
+        {tool:'resolve_entity',args:'{"text": "Plant Jurong", "types": ["Site"]}',
+         ret:'Site  site:JUR-01  "Jurong Plant"  (altLabel "Plant Jurong")  score 0.99',
+         note:'The taxonomy\'s alternative label catches the wording mismatch that breaks naive text-to-query.'},
+        {tool:'run_template',args:'{"name": "suppliers_in_site_incidents", "site_id": "site:JUR-01", "days": 90}',
+         ret:'[{supplier: "Acme Corp", country: "SG", incident: "INC-9"}]',
+         note:'A vetted, parameterised query exists for this competency question, so the agent uses it instead of writing Cypher.'},
+        {tool:'get_provenance',args:'{"facts": ["INC-9 INVOLVES S-001", "S-001 LOCATED_IN SG"]}',
+         ret:'INVOLVES    ← incident_2026_11.pdf p.2  (extractor v7, conf 0.91, SME-reviewed)\nLOCATED_IN  ← erp.suppliers row S-001  (mapping v12)',
+         note:'Evidence travels with the answer.'},
+      ],
+      answer:'Acme Corp (Singapore) was involved in incident INC-9 at Jurong Plant. Sources: incident report 2026-11, p.2; ERP supplier master.',
+      anote:'Four cheap, deterministic calls. The LLM\'s job was routing and phrasing, not inventing joins.'},
+    adhoc:{kind:'Instance graph · ad-hoc aggregate, guarded text-to-Cypher',
+      q:'How many open incidents per supplier country in the last quarter?',
+      steps:[
+        {tool:'get_ontology',args:'{"near": ["Incident", "Supplier", "Country"]}',
+         ret:'(Incident)-[:INVOLVES]->(Supplier)-[:LOCATED_IN]->(Country)\nIncident.status ∈ {open, closed};  Incident.opened_at: DATE'},
+        {tool:'find_template',args:'{"question": "open incidents per supplier country, last quarter"}',
+         ret:'no match  (best: suppliers_in_site_incidents, similarity 0.41)',
+         note:'No vetted query fits, so the agent falls back to writing one.'},
+        {tool:'text2cypher',args:'{"schema": "<slice above>", "examples": 12}',
+         ret:"MATCH (i:Incident {status:'open'})-[:INVOLVES]->(:Supplier)-[:LOCATED_IN]->(c:Country)\nWHERE i.opened_at >= date() - duration('P3M')\nRETURN c.code AS country, count(DISTINCT i) AS open_incidents"},
+        {tool:'validate_cypher',args:'{"read_only": true, "max_rows": 100}',
+         ret:'read-only ✓   labels/rels in ontology ✓   EXPLAIN ✓   LIMIT 100 appended',
+         note:'The guard you can run in Try it, plus an EXPLAIN against the live database.'},
+        {tool:'read_cypher',args:'{"timeout_ms": 5000, "as_user": "<caller>"}',
+         ret:'SG 4  ·  MY 2  ·  DE 1',
+         note:'Runs in a read transaction with the caller\'s permissions, not a superuser service account.'},
+      ],
+      answer:'Open incidents in the last 3 months, by supplier country: Singapore 4, Malaysia 2, Germany 1. (Query attached for audit.)',
+      anote:'The flexible fallback. It is safe because of the guard and the permissions, not because the model never makes mistakes.'},
+    global:{kind:'Global sensemaking · community summaries',
+      q:'What are the recurring themes across this quarter\'s incident reports?',
+      steps:[
+        {tool:'route',args:'{"question": "recurring themes across incident reports"}',
+         ret:'type: global / thematic → community summaries   (not a lookup, not Cypher)'},
+        {tool:'get_communities',args:'{"level": 1, "filter": {"type": "Incident", "quarter": "2026-Q4"}}',
+         ret:'6 communities · 41 incidents · precomputed reports',
+         note:'Built at index time with Leiden clustering + LLM summaries, GraphRAG-style. LazyGraphRAG defers this work to query time to cut indexing cost.'},
+        {tool:'map_reduce_summarise',args:'{"reports": 6, "token_budget": 12000}',
+         ret:'1. Valve seal failures concentrated on two suppliers\n2. Overdue calibration at Jurong preceded three incidents\n3. Repeat issues after the October supplier switch'},
+      ],
+      answer:'Three recurring themes this quarter: valve seal failures (two suppliers), overdue calibration at Jurong, and repeat issues after the October supplier switch. Each theme links to the incidents in its community.',
+      anote:'This is where graph summaries earn their indexing cost. For single-fact questions they are overkill (GraphRAG-Bench).'},
+  };
+  let cur='meta', shown=0, timer=null;
+  function el(tag,cls,txt){const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e;}
+  function build(){
+    const d=T[cur]; head.innerHTML=''; head.appendChild(el('span','kind',d.kind)); head.appendChild(document.createTextNode('“'+d.q+'”'));
+    list.innerHTML='';
+    d.steps.forEach((s,i)=>{const li=el('li');
+      li.appendChild(el('div','tool',(i+1)+' · '+s.tool+'()'));
+      li.appendChild(el('div','args',s.args));
+      li.appendChild(el('div','ret',s.ret));
+      if(s.note) li.appendChild(el('div','note',s.note));
+      list.appendChild(li);});
+    const li=el('li','ans'); li.appendChild(el('div','tool','→ answer'));
+    li.appendChild(el('div','ret',d.answer)); li.appendChild(el('div','note',d.anote)); list.appendChild(li);
+    paint();
+  }
+  function paint(){
+    [...list.children].forEach((li,i)=>{li.classList.toggle('on',i<shown); li.classList.toggle('cur',i===shown-1);});
+  }
+  function total(){ return T[cur].steps.length+1; }
+  function step(){ if(shown<total()){ shown++; paint(); } if(shown>=total()) stop(); }
+  function stop(){ clearInterval(timer); timer=null; playBtn.textContent='▶ Play'; }
+  function reset(){ stop(); shown=0; paint(); }
+  playBtn.onclick=()=>{
+    if(timer){ stop(); return; }
+    if(shown>=total()) shown=0;
+    playBtn.textContent='⏸ Pause'; step(); timer=setInterval(step,1300);
+  };
+  document.getElementById('trStep').onclick=()=>{ stop(); step(); };
+  document.getElementById('trReset').onclick=reset;
+  btns.forEach(b=>b.onclick=()=>{ btns.forEach(x=>x.classList.toggle('active',x===b)); cur=b.dataset.q; stop(); shown=0; build(); });
+  build();
+})();
+</script>
+</body>
+</html>
